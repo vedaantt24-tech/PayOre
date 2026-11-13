@@ -1,0 +1,14 @@
+{
+ "doctype": "Page",
+ "name": "payore-dashboard",
+ "page_name": "payore-dashboard",
+ "title": "PayOre Overview",
+ "module": "PayOre",
+ "standard": "Yes",
+ "system_page": 0,
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "HR Manager"},
+  {"role": "Payroll Manager"}
+ ]
+}

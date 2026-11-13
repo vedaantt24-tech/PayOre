@@ -1,0 +1,38 @@
+.payore-dashboard {
+	--payore-card-border: rgba(16, 26, 60, 0.1);
+	padding: 1rem 0;
+}
+
+.payore-dashboard__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+	gap: 1rem;
+}
+
+.payore-dashboard__card {
+	border: 1px solid var(--payore-card-border);
+	border-radius: 14px;
+	background: var(--card-bg, #fff);
+	box-shadow: 0 6px 20px rgba(16, 26, 60, 0.06);
+	padding: 1.1rem 1.2rem;
+}
+
+.payore-dashboard__label {
+	color: var(--text-muted);
+	font-size: 0.9rem;
+}
+
+.payore-dashboard__value {
+	background: var(--payore-gradient);
+	background-clip: text;
+	color: var(--payore-blue);
+	font-size: 1.6rem;
+	font-weight: 700;
+	margin-top: 0.45rem;
+}
+
+@media (prefers-color-scheme: dark) {
+	.payore-dashboard__card {
+		background: var(--card-bg, #1f2937);
+	}
+}

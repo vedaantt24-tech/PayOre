@@ -1,0 +1,8 @@
+:root {
+	--payore-navy: #101a3c;
+	--payore-cyan: #24c3e8;
+	--payore-blue: #267fe8;
+	--payore-violet: #7138e9;
+	--payore-white: #f7f9ff;
+	--payore-gradient: linear-gradient(115deg, var(--payore-cyan), var(--payore-blue) 55%, var(--payore-violet));
+}

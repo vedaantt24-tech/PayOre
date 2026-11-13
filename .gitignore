@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+env/
+dist/
+build/
+*.egg-info/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# Local Frappe / developer state
+sites/
+logs/
+*.log
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
