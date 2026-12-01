@@ -44,6 +44,12 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 			[__("Employees on leave today"), data.access.attendance ? data.employees_on_leave_today : __("Restricted")],
 			[__("Pending leave requests"), data.access.leave ? data.pending_leave_requests : __("Restricted")],
 			[__("Submitted salary slips"), data.access.payroll ? data.submitted_salary_slips : __("Restricted")],
+			[
+				__("Employees missing salary assignment"),
+				data.access.employees && data.access.salary_assignments
+					? data.employees_missing_salary_assignment
+					: __("Restricted"),
+			],
 			[__("Gross payroll"), data.access.payroll ? format_currency(data.gross_pay_total) : __("Restricted")],
 			[__("Net payroll"), data.access.payroll ? format_currency(data.net_pay_total) : __("Restricted")],
 		];

@@ -13,7 +13,13 @@ _DASHBOARD_ROLES = {
 	"Finance Manager",
 	"Accounts Manager",
 }
-_READ_DOCTYPES = ("Employee", "Leave Application", "Attendance", "Salary Slip")
+_READ_DOCTYPES = (
+	"Employee",
+	"Leave Application",
+	"Attendance",
+	"Salary Slip",
+	"Salary Structure Assignment",
+)
 _PAGE_SIZE = 1000
 
 
@@ -96,6 +102,21 @@ def get_admin_summary(period_start: str | None = None, period_end: str | None = 
 		if access["Salary Slip"]
 		else []
 	)
+	salary_assignments = (
+		_get_all(
+			"Salary Structure Assignment",
+			{"docstatus": 1, "from_date": ["<=", today]},
+			["employee"],
+		)
+		if access["Salary Structure Assignment"]
+		else []
+	)
+	assigned_employee_ids = {row.employee for row in salary_assignments}
+	missing_salary_assignment_count = (
+		sum(1 for employee in active_employees if employee.name not in assigned_employee_ids)
+		if access["Employee"] and access["Salary Structure Assignment"]
+		else None
+	)
 
 	attendance_counts = {
 		status: sum(1 for row in today_attendance if row.status == status)
@@ -110,6 +131,7 @@ def get_admin_summary(period_start: str | None = None, period_end: str | None = 
 			"leave": access["Leave Application"],
 			"attendance": access["Attendance"],
 			"payroll": access["Salary Slip"],
+			"salary_assignments": access["Salary Structure Assignment"],
 		},
 		"active_employees": len(active_employees),
 		"pending_leave_requests": len(pending_leave),
@@ -118,4 +140,5 @@ def get_admin_summary(period_start: str | None = None, period_end: str | None = 
 		"submitted_salary_slips": len(salary_slips),
 		"gross_pay_total": round(sum(flt(row.gross_pay) for row in salary_slips), 2),
 		"net_pay_total": round(sum(flt(row.net_pay) for row in salary_slips), 2),
+		"employees_missing_salary_assignment": missing_salary_assignment_count,
 	}

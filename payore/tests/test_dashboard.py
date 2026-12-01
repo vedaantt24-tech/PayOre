@@ -26,6 +26,7 @@ class TestPayOreDashboard(FrappeTestCase):
 				frappe._dict(gross_pay=50000, net_pay=45000),
 				frappe._dict(gross_pay=60000, net_pay=54000),
 			],
+			"Salary Structure Assignment": [frappe._dict(employee="EMP-0001")],
 		}
 		get_list.side_effect = lambda doctype, **kwargs: rows_by_doctype[doctype]
 
@@ -37,11 +38,18 @@ class TestPayOreDashboard(FrappeTestCase):
 		self.assertEqual(result["submitted_salary_slips"], 2)
 		self.assertEqual(result["gross_pay_total"], 110000)
 		self.assertEqual(result["net_pay_total"], 99000)
+		self.assertEqual(result["employees_missing_salary_assignment"], 1)
 		self.assertEqual(
 			result["access"],
-			{"employees": True, "leave": True, "attendance": True, "payroll": True},
+			{
+				"employees": True,
+				"leave": True,
+				"attendance": True,
+				"payroll": True,
+				"salary_assignments": True,
+			},
 		)
-		self.assertEqual(get_list.call_count, 4)
+		self.assertEqual(get_list.call_count, 5)
 
 	@patch(
 		"payore.api.dashboard.frappe.has_permission",
@@ -59,7 +67,13 @@ class TestPayOreDashboard(FrappeTestCase):
 
 		self.assertEqual(
 			result["access"],
-			{"employees": False, "leave": False, "attendance": False, "payroll": True},
+			{
+				"employees": False,
+				"leave": False,
+				"attendance": False,
+				"payroll": True,
+				"salary_assignments": False,
+			},
 		)
 		self.assertEqual(result["active_employees"], 0)
 		self.assertEqual(result["gross_pay_total"], 50000)
