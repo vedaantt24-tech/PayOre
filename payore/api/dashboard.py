@@ -51,6 +51,21 @@ def _get_all(doctype: str, filters: dict, fields: list[str]) -> list[dict[str, A
 		start += _PAGE_SIZE
 
 
+def _insert_payroll_draft(values: dict) -> str:
+	draft = frappe.get_doc(values)
+	draft.insert()
+	return draft.name
+
+
+def _get_company_payroll_defaults(company: str) -> dict | None:
+	return frappe.db.get_value(
+		"Company",
+		company,
+		["default_currency", "cost_center", "default_payroll_payable_account"],
+		as_dict=True,
+	)
+
+
 def _period(period_start: str | None, period_end: str | None) -> tuple[date, date]:
 	if period_start and period_end:
 		start = getdate(period_start)
@@ -141,4 +156,78 @@ def get_admin_summary(period_start: str | None = None, period_end: str | None = 
 		"gross_pay_total": round(sum(flt(row.gross_pay) for row in salary_slips), 2),
 		"net_pay_total": round(sum(flt(row.net_pay) for row in salary_slips), 2),
 		"employees_missing_salary_assignment": missing_salary_assignment_count,
+	}
+
+
+@frappe.whitelist()
+def create_current_month_payroll_draft() -> dict:
+	"""Create or open this month's draft using company defaults; never submit or pay it."""
+	_require_dashboard_access()
+	if not frappe.has_permission("Payroll Entry", "create"):
+		frappe.throw("You are not permitted to create payroll entries.", frappe.PermissionError)
+
+	today = getdate(nowdate())
+	start = today.replace(day=1)
+	end = (start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+	company = frappe.defaults.get_user_default("Company")
+	if not company:
+		companies = frappe.get_list(
+			"Company", filters={"is_group": 0}, fields=["name"], page_length=2
+		)
+		if len(companies) == 1:
+			company = companies[0].name
+		else:
+			return {
+				"ready": False,
+				"missing": ["Choose a default company in Frappe before starting payroll."],
+			}
+
+	if not frappe.has_permission("Company", "read", company):
+		frappe.throw("You are not permitted to read the selected company settings.", frappe.PermissionError)
+	settings = _get_company_payroll_defaults(company)
+	missing = []
+	if not settings or not settings.default_currency:
+		missing.append("Set the company's default currency.")
+	if not settings or not settings.cost_center:
+		missing.append("Set the company's default cost center.")
+	if not settings or not settings.default_payroll_payable_account:
+		missing.append("Set the company's payroll payable account.")
+	if missing:
+		return {"ready": False, "missing": missing}
+
+	filters = {
+		"company": company,
+		"payroll_frequency": "Monthly",
+		"start_date": start,
+		"end_date": end,
+		"docstatus": ["<", 2],
+	}
+	existing = frappe.get_list("Payroll Entry", filters=filters, fields=["name"], page_length=1)
+	if existing:
+		return {
+			"ready": True,
+			"name": existing[0].name,
+			"created": False,
+			"start_date": str(start),
+			"end_date": str(end),
+		}
+
+	values = {
+		"doctype": "Payroll Entry",
+		"company": company,
+		"payroll_frequency": "Monthly",
+		"start_date": start,
+		"end_date": end,
+		"posting_date": today,
+		"currency": settings.default_currency,
+		"cost_center": settings.cost_center,
+		"payroll_payable_account": settings.default_payroll_payable_account,
+	}
+	name = _insert_payroll_draft(values)
+	return {
+		"ready": True,
+		"name": name,
+		"created": True,
+		"start_date": str(start),
+		"end_date": str(end),
 	}

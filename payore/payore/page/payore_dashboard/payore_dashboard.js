@@ -6,8 +6,20 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 	});
 	if (frappe.model.can_create("Payroll Entry")) {
 		page.set_primary_action(
-			__("Run Payroll"),
-			() => frappe.new_doc("Payroll Entry"),
+			__("Prepare Monthly Draft"),
+			() => {
+				frappe.call("payore.api.dashboard.create_current_month_payroll_draft").then((response) => {
+					const result = response.message;
+					if (!result.ready) {
+						frappe.msgprint({
+							title: __("Payroll setup incomplete"),
+							message: result.missing.join("<br>"),
+						});
+						return;
+					}
+					frappe.set_route("Form", "Payroll Entry", result.name);
+				});
+			},
 			"octicon octicon-play",
 		);
 	}

@@ -3,7 +3,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from payore.api.dashboard import get_admin_summary
+from payore.api.dashboard import create_current_month_payroll_draft, get_admin_summary
 
 
 class TestPayOreDashboard(FrappeTestCase):
@@ -84,3 +84,47 @@ class TestPayOreDashboard(FrappeTestCase):
 	def test_employee_role_cannot_read_admin_dashboard(self, get_roles):
 		with self.assertRaises(frappe.PermissionError):
 			get_admin_summary("2026-11-01", "2026-11-30")
+
+	def test_monthly_payroll_action_creates_only_a_draft_from_company_defaults(self):
+		with (
+			patch("payore.api.dashboard._require_dashboard_access"),
+			patch("payore.api.dashboard.frappe.has_permission", return_value=True),
+			patch("payore.api.dashboard.frappe.defaults.get_user_default", return_value="Example Co"),
+			patch(
+				"payore.api.dashboard._get_company_payroll_defaults",
+				return_value=frappe._dict(
+					default_currency="INR",
+					cost_center="Main - EX",
+					default_payroll_payable_account="Payroll Payable - EX",
+				),
+			),
+			patch("payore.api.dashboard.frappe.get_list", return_value=[]),
+			patch("payore.api.dashboard._insert_payroll_draft", return_value="HR-PRUN-0001") as insert_draft,
+			patch("payore.api.dashboard.nowdate", return_value="2026-12-01"),
+		):
+			result = create_current_month_payroll_draft()
+
+		self.assertTrue(result["ready"])
+		self.assertTrue(result["created"])
+		self.assertEqual(result["start_date"], "2026-12-01")
+		self.assertEqual(result["end_date"], "2026-12-31")
+		values = insert_draft.call_args.args[0]
+		self.assertEqual(values["doctype"], "Payroll Entry")
+		self.assertEqual(values["payroll_payable_account"], "Payroll Payable - EX")
+
+	def test_monthly_payroll_action_reports_missing_company_defaults(self):
+		with (
+			patch("payore.api.dashboard._require_dashboard_access"),
+			patch("payore.api.dashboard.frappe.has_permission", return_value=True),
+			patch("payore.api.dashboard.frappe.defaults.get_user_default", return_value="Example Co"),
+			patch(
+				"payore.api.dashboard._get_company_payroll_defaults",
+				return_value=frappe._dict(default_currency="INR", cost_center=None, default_payroll_payable_account=None),
+			),
+			patch("payore.api.dashboard._insert_payroll_draft") as insert_draft,
+		):
+			result = create_current_month_payroll_draft()
+
+		self.assertFalse(result["ready"])
+		self.assertEqual(len(result["missing"]), 2)
+		insert_draft.assert_not_called()
