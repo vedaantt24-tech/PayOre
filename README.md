@@ -1,7 +1,7 @@
 # PayOre
-
 PayOre is a single-business HR and payroll application built as a custom Frappe
-app on top of the official Frappe, ERPNext, Frappe HR, and India Payroll apps.
+The Payroll app for one Indian business, built on the official Frappe, ERPNext,
+Frappe HR, and India Payroll apps.
 The target deployment uses one Indian company and one Frappe site.
 
 ## Current state
@@ -77,3 +77,6 @@ See [`docs/STATUS.md`](docs/STATUS.md) for verified work and remaining
 milestones. Local development is zero-cost; public hosting of the complete
 Frappe stack requires a computer/server that stays online or a hosting plan.
 GitHub stores source code and does not host the Frappe application/database.
+=======
+The Payroll app
+>>>>>>> origin/main
