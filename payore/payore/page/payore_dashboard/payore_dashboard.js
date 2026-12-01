@@ -14,9 +14,10 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 
 	const $main = $(page.main);
 	$main.empty().append(
-		$('<section class="payore-dashboard"><p class="text-muted payore-dashboard__status"></p><div class="payore-dashboard__grid"></div><h3 class="payore-dashboard__section-title"></h3><nav class="payore-dashboard__quick-links"></nav></section>'),
+		$('<section class="payore-dashboard"><p class="text-muted payore-dashboard__status"></p><p class="payore-dashboard__readiness"></p><div class="payore-dashboard__grid"></div><h3 class="payore-dashboard__section-title"></h3><nav class="payore-dashboard__quick-links"></nav></section>'),
 	);
 	const $status = $main.find(".payore-dashboard__status");
+	const $readiness = $main.find(".payore-dashboard__readiness");
 	const $grid = $main.find(".payore-dashboard__grid");
 	const $quickLinks = $main.find(".payore-dashboard__quick-links");
 	$main.find(".payore-dashboard__section-title").text(__("HR and payroll workspace"));
@@ -26,6 +27,7 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 		[__("Leave approvals"), "/app/leave-application", "Leave Application"],
 		[__("Payroll runs"), "/app/payroll-entry", "Payroll Entry"],
 		[__("Salary structures"), "/app/salary-structure", "Salary Structure"],
+		[__("Salary assignments"), "/app/salary-structure-assignment", "Salary Structure Assignment"],
 		[__("Salary slips"), "/app/salary-slip", "Salary Slip"],
 		[__("Salary register"), "/app/query-report/Salary%20Register", "Salary Slip", true],
 		[__("Expense claims"), "/app/expense-claim", "Expense Claim"],
@@ -75,6 +77,17 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 			);
 		} else {
 			$status.text(__("Attendance details are limited by your account permissions."));
+		}
+		if (!data.access.employees || !data.access.salary_assignments) {
+			$readiness.text(__("Payroll readiness is limited by your account permissions."));
+		} else if (data.employees_missing_salary_assignment > 0) {
+			$readiness.text(
+				__("{0} active employees need a salary assignment before they can be included in payroll.", [
+					data.employees_missing_salary_assignment,
+				]),
+			);
+		} else {
+			$readiness.text(__("Every visible active employee has a current salary assignment."));
 		}
 	}).catch(() => {
 		$status.text(__("Could not load the dashboard. Check your role access and try again."));
