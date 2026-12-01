@@ -23,18 +23,19 @@ place. PayOre is not a complete payroll product or ready for real payroll.
 - [x] The initial API and portal tests are in the app source.
 - [x] All seven PayOre Frappe tests pass on the local site; test mode was
   returned to `false` afterward.
+- [x] Added and ran `scripts/sync_wsl_dev.sh` to sync source, build assets,
+  migrate the local site, and run tests; all seven passed.
 - [x] The local login and PayOre login JavaScript, theme CSS, and logo asset
   each return HTTP 200.
 - [x] No paid API keys or paid external services are configured.
 
 ## Current work / next verification
 
-- [ ] Automate source sync and test execution so future changes cannot leave
-  the installed WSL copy behind the source checkout.
 - [ ] Check Admin, Finance, and Employee role routing and dashboard permissions
   in the browser with separate dummy accounts.
-- [ ] Create the first safe commit in the existing PayOre Git repository and
-  configure a GitHub remote/account. No remote is configured yet.
+- [x] Created local Git commit `9c67a76` in the existing PayOre repository.
+- [ ] Configure a private GitHub remote/account and push. No remote is
+  configured, so nothing has been pushed.
 - [ ] Choose zero-cost deployment: local self-hosting keeps runtime/data on the
   owner's machine; public hosting still needs an always-on machine or a free
   host that supports persistent MariaDB/Redis and background workers.
