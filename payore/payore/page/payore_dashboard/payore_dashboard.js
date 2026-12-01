@@ -4,7 +4,13 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 		title: __("PayOre Admin"),
 		single_column: true,
 	});
-	page.set_primary_action(__("Run Payroll"), () => frappe.new_doc("Payroll Entry"), "octicon octicon-play");
+	if (frappe.model.can_create("Payroll Entry")) {
+		page.set_primary_action(
+			__("Run Payroll"),
+			() => frappe.new_doc("Payroll Entry"),
+			"octicon octicon-play",
+		);
+	}
 
 	const $main = $(page.main);
 	$main.empty().append(
@@ -15,16 +21,18 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 	const $quickLinks = $main.find(".payore-dashboard__quick-links");
 	$main.find(".payore-dashboard__section-title").text(__("HR and payroll workspace"));
 	const links = [
-		[__("Employee directory"), "/app/employee"],
-		[__("Attendance"), "/app/attendance"],
-		[__("Leave approvals"), "/app/leave-application"],
-		[__("Payroll runs"), "/app/payroll-entry"],
-		[__("Salary structures"), "/app/salary-structure"],
-		[__("Salary slips"), "/app/salary-slip"],
-		[__("Salary register"), "/app/query-report/Salary%20Register"],
-		[__("Expense claims"), "/app/expense-claim"],
+		[__("Employee directory"), "/app/employee", "Employee"],
+		[__("Attendance"), "/app/attendance", "Attendance"],
+		[__("Leave approvals"), "/app/leave-application", "Leave Application"],
+		[__("Payroll runs"), "/app/payroll-entry", "Payroll Entry"],
+		[__("Salary structures"), "/app/salary-structure", "Salary Structure"],
+		[__("Salary slips"), "/app/salary-slip", "Salary Slip"],
+		[__("Salary register"), "/app/query-report/Salary%20Register", "Salary Slip", true],
+		[__("Expense claims"), "/app/expense-claim", "Expense Claim"],
 	];
-	for (const [label, href] of links) {
+	for (const [label, href, doctype, report] of links) {
+		const allowed = report ? frappe.model.can_get_report(doctype) : frappe.model.can_read(doctype);
+		if (!allowed) continue;
 		$quickLinks.append($('<a class="payore-dashboard__quick-link"></a>').attr("href", href).text(label));
 	}
 	$status.text(__("Loading live HR and payroll data…"));

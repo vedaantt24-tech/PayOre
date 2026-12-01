@@ -15,6 +15,8 @@ place. PayOre is not a complete payroll product or ready for real payroll.
 - [x] PayOre has separate Admin and Employee portal destinations.
 - [x] Admin summary API reads current HR/payroll records through permission-
   checked list queries.
+- [x] Admin payroll action and workspace links follow Frappe create/read/report
+  permissions, so finance users do not see actions they cannot use.
 - [x] Employee dashboard API finds the signed-in user's active Employee row
   and filters attendance and submitted payslips to that employee.
 - [x] The supplied PayOre logo and requested off-white, sage, tomato, charcoal,
