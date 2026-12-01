@@ -1,29 +1,43 @@
 frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
-		title: __("PayOre Overview"),
+		title: __("PayOre Admin"),
 		single_column: true,
 	});
+	page.set_primary_action(__("Run Payroll"), () => frappe.new_doc("Payroll Entry"), "octicon octicon-play");
 
 	const $main = $(page.main);
 	$main.empty().append(
-		$(
-			'<section class="payore-dashboard"><p class="text-muted payore-dashboard__status"></p><div class="payore-dashboard__grid"></div></section>',
-		),
+		$('<section class="payore-dashboard"><p class="text-muted payore-dashboard__status"></p><div class="payore-dashboard__grid"></div><h3 class="payore-dashboard__section-title"></h3><nav class="payore-dashboard__quick-links"></nav></section>'),
 	);
 	const $status = $main.find(".payore-dashboard__status");
 	const $grid = $main.find(".payore-dashboard__grid");
+	const $quickLinks = $main.find(".payore-dashboard__quick-links");
+	$main.find(".payore-dashboard__section-title").text(__("HR and payroll workspace"));
+	const links = [
+		[__("Employee directory"), "/app/employee"],
+		[__("Attendance"), "/app/attendance"],
+		[__("Leave approvals"), "/app/leave-application"],
+		[__("Payroll runs"), "/app/payroll-entry"],
+		[__("Salary structures"), "/app/salary-structure"],
+		[__("Salary slips"), "/app/salary-slip"],
+		[__("Salary register"), "/app/query-report/Salary%20Register"],
+		[__("Expense claims"), "/app/expense-claim"],
+	];
+	for (const [label, href] of links) {
+		$quickLinks.append($('<a class="payore-dashboard__quick-link"></a>').attr("href", href).text(label));
+	}
 	$status.text(__("Loading live HR and payroll data…"));
 
 	frappe.call("payore.api.dashboard.get_admin_summary").then((response) => {
 		const data = response.message;
 		const cards = [
-			[__("Active employees"), data.active_employees],
-			[__("Employees on leave today"), data.employees_on_leave_today],
-			[__("Pending leave requests"), data.pending_leave_requests],
-			[__("Submitted salary slips"), data.submitted_salary_slips],
-			[__("Gross payroll"), format_currency(data.gross_pay_total)],
-			[__("Net payroll"), format_currency(data.net_pay_total)],
+			[__("Active employees"), data.access.employees ? data.active_employees : __("Restricted")],
+			[__("Employees on leave today"), data.access.attendance ? data.employees_on_leave_today : __("Restricted")],
+			[__("Pending leave requests"), data.access.leave ? data.pending_leave_requests : __("Restricted")],
+			[__("Submitted salary slips"), data.access.payroll ? data.submitted_salary_slips : __("Restricted")],
+			[__("Gross payroll"), data.access.payroll ? format_currency(data.gross_pay_total) : __("Restricted")],
+			[__("Net payroll"), data.access.payroll ? format_currency(data.net_pay_total) : __("Restricted")],
 		];
 
 		$grid.empty();
@@ -36,14 +50,18 @@ frappe.pages["payore-dashboard"].on_page_load = function (wrapper) {
 			$grid.append($card);
 		}
 
-		$status.text(
-			__("Attendance today: Present {0}, Absent {1}, Half Day {2}, Work From Home {3}.", [
+		if (data.access.attendance) {
+			$status.text(
+				__("Attendance today: Present {0}, Absent {1}, Half Day {2}, Work From Home {3}.", [
 				data.attendance_today.Present,
 				data.attendance_today.Absent,
 				data.attendance_today["Half Day"],
 				data.attendance_today["Work From Home"],
-			]),
-		);
+				]),
+			);
+		} else {
+			$status.text(__("Attendance details are limited by your account permissions."));
+		}
 	}).catch(() => {
 		$status.text(__("Could not load the dashboard. Check your role access and try again."));
 	});

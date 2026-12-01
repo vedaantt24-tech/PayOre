@@ -1,20 +1,19 @@
 # PayOre brand system
 
-## Source asset
+## Logo and icon
 
-The supplied logo is stored at `payore/public/images/payore-logo.jpeg` and is
-used for the PayOre app entry. The image is kept in its original JPEG format.
+The owner supplied the square PayOre mark in `payore/public/images/payore-logo.jpeg`.
+It is used by the portal sign-in screen and PayOre app entry.
 
-## Initial color tokens
+## Product palette
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Navy | `#101A3C` | Primary dark surface and text foundation |
-| Cyan | `#24C3E8` | Bright accent |
-| Blue | `#267FE8` | Main action accent |
-| Violet | `#7138E9` | Gradient accent |
-| White | `#F7F9FF` | Light text and backgrounds |
+| Off-white | `#F7F5EF` | Main canvas, cards, and whitespace |
+| Sage | `#9CAF88` | Sidebar, navigation, active states, secondary surfaces, and borders |
+| Tomato red | `#E8412C` | Primary actions, important alerts, and critical status indicators |
+| Charcoal | `#1F2933` | Text on off-white and sage surfaces |
+| White | `#FFFFFF` | Text on tomato-red actions |
 
-These are initial approximations from the supplied logo. Check contrast and
-appearance against the installed Frappe HR interface before applying broader
-global styles.
+PayOre styles map Frappe's surface tokens to this palette. Keep upstream source
+files unchanged; apply overrides in the PayOre app.

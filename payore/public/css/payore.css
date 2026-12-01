@@ -1,8 +1,224 @@
 :root {
-	--payore-navy: #101a3c;
-	--payore-cyan: #24c3e8;
-	--payore-blue: #267fe8;
-	--payore-violet: #7138e9;
-	--payore-white: #f7f9ff;
-	--payore-gradient: linear-gradient(115deg, var(--payore-cyan), var(--payore-blue) 55%, var(--payore-violet));
+	--payore-off-white: #F7F5EF;
+	--payore-sage: #9CAF88;
+	--payore-tomato: #E8412C;
+	--payore-charcoal: #1F2933;
+	--payore-white: #FFFFFF;
+
+	/* Map the Frappe/ERPNext surfaces to PayOre's palette. */
+	--bg-color: var(--payore-off-white);
+	--fg-color: var(--payore-off-white);
+	--control-bg: var(--payore-off-white);
+	--text-color: var(--payore-charcoal);
+	--text-muted: var(--payore-charcoal);
+	--primary: var(--payore-sage);
+	--primary-color: var(--payore-sage);
+	--brand-color: var(--payore-sage);
+	--desk-sidebar-bg: var(--payore-sage);
+	--surface-sidebar: var(--payore-sage);
+	--surface-gray-1: var(--payore-off-white);
+	--surface-gray-2: var(--payore-sage);
+	--outline-gray-1: rgba(156, 175, 136, 0.55);
+	--border-color: rgba(156, 175, 136, 0.55);
+}
+
+[data-theme="dark"],
+.dark {
+	color-scheme: light;
+	--bg-color: var(--payore-off-white);
+	--fg-color: var(--payore-off-white);
+	--control-bg: var(--payore-off-white);
+	--text-color: var(--payore-charcoal);
+	--text-muted: var(--payore-charcoal);
+	--primary: var(--payore-sage);
+	--primary-color: var(--payore-sage);
+	--brand-color: var(--payore-sage);
+	--desk-sidebar-bg: var(--payore-sage);
+	--surface-sidebar: var(--payore-sage);
+	--surface-gray-1: var(--payore-off-white);
+	--surface-gray-2: var(--payore-sage);
+	--outline-gray-1: rgba(156, 175, 136, 0.55);
+	--border-color: rgba(156, 175, 136, 0.55);
+}
+
+html,
+body,
+.page-container,
+.layout-main-section-wrapper,
+.layout-main-section,
+.widget,
+.widget-group,
+.form-section,
+.form-dashboard-section {
+	background-color: var(--payore-off-white);
+	color: var(--payore-charcoal);
+}
+
+.body-sidebar,
+.sidebar-panel,
+.standard-sidebar,
+.layout-side-section,
+.navbar,
+.navbar-default {
+	background-color: var(--payore-sage);
+	color: var(--payore-charcoal);
+}
+
+.body-sidebar a,
+.sidebar-panel a,
+.standard-sidebar a,
+.layout-side-section a,
+.navbar a,
+.navbar-default a {
+	color: var(--payore-charcoal);
+}
+
+.body-sidebar .active,
+.sidebar-panel .active,
+.standard-sidebar-item.selected,
+.standard-sidebar-item.active,
+.layout-side-section .active {
+	background-color: var(--payore-off-white);
+	color: var(--payore-charcoal);
+}
+
+.btn-primary,
+.btn.btn-primary,
+.primary-action,
+.es-button[data-variant="solid"],
+.btn-primary:hover,
+.btn.btn-primary:hover,
+.primary-action:hover,
+.es-button[data-variant="solid"]:hover,
+.btn-primary:focus-visible,
+.btn.btn-primary:focus-visible,
+.primary-action:focus-visible,
+.es-button[data-variant="solid"]:focus-visible {
+	background-color: var(--payore-tomato);
+	border-color: var(--payore-tomato);
+	color: var(--payore-white);
+}
+
+.indicator-red,
+.text-danger,
+.alert-danger,
+.badge-danger {
+	color: var(--payore-tomato);
+}
+
+.payore-portal-choice {
+	background: var(--payore-off-white);
+	border: 1px solid rgba(156, 175, 136, 0.55);
+	border-radius: 16px;
+	margin: 4vh auto;
+	max-width: 460px;
+	padding: 2rem;
+}
+
+.payore-portal-choice .page-card-head-text h1 {
+	color: var(--payore-charcoal);
+	font-size: 1.65rem;
+	font-weight: 700;
+	margin: 0;
+}
+
+.payore-portal-choice .page-card-head-text p,
+.payore-portal-choice__description {
+	color: var(--payore-charcoal);
+	margin: 0.5rem 0 0;
+}
+
+.payore-portal-choice__button {
+	align-items: flex-start;
+	background: var(--payore-off-white);
+	border: 1px solid rgba(156, 175, 136, 0.75);
+	border-radius: 12px;
+	color: var(--payore-charcoal);
+	display: flex;
+	flex-direction: column;
+	height: auto;
+	padding: 1rem 1.15rem;
+	text-align: left;
+	white-space: normal;
+}
+
+.payore-portal-choice__button:hover,
+.payore-portal-choice__button:focus-visible {
+	background-color: var(--payore-sage);
+	border-color: var(--payore-sage);
+	color: var(--payore-charcoal);
+}
+
+.payore-portal-choice__title {
+	font-size: 1.05rem;
+	font-weight: 700;
+}
+
+.payore-dashboard {
+	color: var(--payore-charcoal);
+	padding: 1rem 0;
+}
+
+.payore-dashboard__grid,
+.payore-dashboard__payslips-list,
+.payore-dashboard__quick-links {
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.payore-dashboard__card,
+.payore-dashboard__payslip,
+.payore-dashboard__quick-link {
+	background: var(--payore-off-white);
+	border: 1px solid rgba(156, 175, 136, 0.55);
+	border-radius: 14px;
+	box-shadow: 0 4px 14px rgba(156, 175, 136, 0.18);
+	color: var(--payore-charcoal);
+	padding: 1rem 1.15rem;
+}
+
+.payore-dashboard__label,
+.payore-dashboard__payslip-period {
+	color: var(--payore-charcoal);
+	font-size: 0.9rem;
+}
+
+.payore-dashboard__value {
+	color: var(--payore-charcoal);
+	font-size: 1.6rem;
+	font-weight: 700;
+	margin-top: 0.45rem;
+}
+
+.payore-dashboard__section-title {
+	color: var(--payore-charcoal);
+	margin: 1.75rem 0 0.75rem;
+}
+
+.payore-dashboard__payslip,
+.payore-dashboard__quick-link {
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+	text-decoration: none;
+}
+
+.payore-dashboard__quick-link:hover,
+.payore-dashboard__payslip:hover {
+	background-color: var(--payore-sage);
+	border-color: var(--payore-sage);
+	color: var(--payore-charcoal);
+	text-decoration: none;
+}
+
+.payore-dashboard__payslip-amount {
+	font-weight: 700;
+}
+
+@media (max-width: 520px) {
+	.payore-portal-choice {
+		margin: 1rem;
+		padding: 1.25rem;
+	}
 }

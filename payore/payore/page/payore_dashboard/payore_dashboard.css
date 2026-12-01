@@ -1,38 +1,28 @@
 .payore-dashboard {
-	--payore-card-border: rgba(16, 26, 60, 0.1);
+	color: var(--payore-charcoal);
 	padding: 1rem 0;
 }
 
-.payore-dashboard__grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-	gap: 1rem;
+.payore-dashboard__status {
+	color: var(--payore-charcoal);
 }
 
 .payore-dashboard__card {
-	border: 1px solid var(--payore-card-border);
+	background: var(--payore-off-white);
+	border: 1px solid rgba(156, 175, 136, 0.55);
 	border-radius: 14px;
-	background: var(--card-bg, #fff);
-	box-shadow: 0 6px 20px rgba(16, 26, 60, 0.06);
-	padding: 1.1rem 1.2rem;
+	box-shadow: 0 4px 14px rgba(156, 175, 136, 0.18);
+	padding: 1rem 1.15rem;
 }
 
 .payore-dashboard__label {
-	color: var(--text-muted);
+	color: var(--payore-charcoal);
 	font-size: 0.9rem;
 }
 
 .payore-dashboard__value {
-	background: var(--payore-gradient);
-	background-clip: text;
-	color: var(--payore-blue);
+	color: var(--payore-charcoal);
 	font-size: 1.6rem;
 	font-weight: 700;
 	margin-top: 0.45rem;
-}
-
-@media (prefers-color-scheme: dark) {
-	.payore-dashboard__card {
-		background: var(--card-bg, #1f2937);
-	}
 }

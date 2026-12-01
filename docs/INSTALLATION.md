@@ -1,81 +1,63 @@
-# Local installation boundary
+# Local development and deployment
 
-This ZIP contains the PayOre app source. It does not bundle Frappe Framework,
-Frappe HR, India Payroll, MariaDB, Redis, or a site database. Those components
-must be installed in Ubuntu under WSL 2 before the app can run.
+## Current local environment
 
-## Supported development direction
+The working development environment is Ubuntu 24.04 under WSL 2. The existing
+bench is `~/frappe-bench`; the development site is `payore.local`. Installed
+apps are Frappe 16.55.0, ERPNext 16.54.0, Frappe HR 16.52.0, India Payroll
+16.1.0, and PayOre 0.0.1.
 
-Use Ubuntu 24.04 in WSL 2 and a Frappe v16 bench. The current Frappe v16
-installation guide lists Python 3.14, Node.js 24, MariaDB 11.8, Redis/Valkey,
-and Yarn among the prerequisites. Check the guide again when installing in
-case upstream requirements have changed.
-
-Official guide: <https://docs.frappe.io/framework/user/en/installation>
-
-After Ubuntu is available, run the read-only environment inventory from the
-PayOre source directory:
+Start the local site from Ubuntu:
 
 ```bash
-bash scripts/wsl_preflight.sh
+cd ~/frappe-bench
+bench start
 ```
 
-It reports Ubuntu version, available resources, and installed tool versions.
-It does not install packages or modify services. Frappe v16 currently lists
-Ubuntu 24.04+, MariaDB 11.8, Python 3.14, Node.js 24, Redis/Valkey 6+, Yarn
-1.22+, and pip 25.3+ as prerequisites; see the official guide before setup.
+Open `http://localhost:8000` in a browser on Windows. Local credentials remain
+outside this repository. Do not commit credentials or site data.
 
-## Candidate upstream release set (checked 2026-11-10)
+## Sync, build, and verify PayOre changes
 
-The following exact tags satisfy the dependency ranges declared by their
-upstream package metadata. They are a reproducible candidate set; successful
-Bench installation, migration, and workflow verification are still required
-before treating the stack as validated. See [COMPATIBILITY.md](COMPATIBILITY.md)
-for the release references and constraints.
+The development helper copies the source package and metadata into the existing
+bench, builds PayOre assets, migrates the local site, and runs the PayOre test
+suite. It restores the site's previous `allow_tests` setting on completion or
+failure.
 
-| Component | Tag |
+```bash
+bash /mnt/c/Users/yash/OneDrive/Documents/Codex/2026-11-10/files-pasted-by-the-user-master/payore/scripts/sync_wsl_dev.sh
+```
+
+It can be pointed at another local bench/site with `PAYORE_BENCH_DIR` and
+`PAYORE_SITE`, but must only be used on a development site.
+
+## Upstream compatibility pins
+
+The local bench currently uses these versions:
+
+| App | Version |
 | --- | --- |
-| Frappe Framework | `v16.55.0` |
-| ERPNext | `v16.54.0` |
-| Frappe HR | `v16.52.0` |
-| India Payroll | `v16.1.0` |
+| Frappe Framework | `16.55.0` |
+| ERPNext | `16.54.0` |
+| Frappe HR | `16.52.0` |
+| India Payroll | `16.1.0` |
 
-## Add the upstream applications
+Keep upstream apps on their official repositories and maintain PayOre as a
+separate app. Do not commit upstream source modifications into the PayOre
+repository. Before upgrading, review each app's official compatibility
+requirements, test on a database backup, then rerun migrations and tests.
 
-Inside the bench directory in Ubuntu, Bench can retrieve the official app
-source directly, so there is no need to download ZIP files in a browser:
+## Git and hosting
 
-```bash
-bench get-app --branch v16.54.0 https://github.com/frappe/erpnext
-bench get-app --branch v16.52.0 https://github.com/frappe/hrms
-bench get-app --branch v16.1.0 https://github.com/frappe/india-payroll
-```
+The PayOre source has a local Git repository, but no remote is configured yet.
+After creating a private GitHub repository, add it as `origin` and push the
+`main` branch. Never include `sites/`, credentials, employee documents, or
+salary records.
 
-Create the bench with Frappe `v16.55.0` and verify that all four repositories
-are checked out at the listed tags before creating the site. Do not substitute
-moving branch names for these pins during the initial compatibility check.
-
-## Add PayOre
-
-The custom app should be added to the bench from its private Git repository
-once that repository is created, using `bench get-app` with the agreed
-version-16 branch. The source in this archive is the initial repository
-content. Do not commit site files, credentials, employee records, or salary
-data.
-
-After adding the app to a bench, create one local site and install ERPNext,
-Frappe HR, India Payroll, then PayOre. Use a dummy company and dummy employee
-records for initial validation. Exact commands will be provided after the WSL
-and bench prerequisites are confirmed.
-
-## Run the included tests
-
-These are Frappe test-runner tests, not standalone VS Code tests. Once PayOre is
-installed on a development site, run from the bench directory:
-
-```bash
-bench --site payore.localhost run-tests --app payore
-```
-
-The tests have not been run in this environment because no Frappe bench or
-Ubuntu distribution is installed here.
+GitHub can host the source repository at no charge, but it does not run this
+Frappe application or provide its MariaDB/Redis services. The current setup is
+free to run locally on the owner's computer. Public hosting requires an
+always-on server or a provider whose free plan supports a persistent database,
+Redis, workers, and the Frappe runtime; verify those terms before relying on a
+free host. Do not publish confidential HR/payroll information in test or live
+systems without a security and backup review.

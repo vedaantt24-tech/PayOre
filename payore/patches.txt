@@ -1,0 +1,1 @@
+# PayOre database patches are listed here when required.

@@ -6,7 +6,13 @@ from typing import Any
 import frappe
 from frappe.utils import flt, getdate, nowdate
 
-_DASHBOARD_ROLES = {"System Manager", "HR Manager", "Payroll Manager"}
+_DASHBOARD_ROLES = {
+	"System Manager",
+	"HR Manager",
+	"Payroll Manager",
+	"Finance Manager",
+	"Accounts Manager",
+}
 _READ_DOCTYPES = ("Employee", "Leave Application", "Attendance", "Salary Slip")
 _PAGE_SIZE = 1000
 
@@ -19,9 +25,6 @@ def has_dashboard_access() -> bool:
 def _require_dashboard_access() -> None:
 	if not has_dashboard_access():
 		frappe.throw("You are not permitted to view the PayOre dashboard.", frappe.PermissionError)
-
-	for doctype in _READ_DOCTYPES:
-		frappe.has_permission(doctype, "read", throw=True)
 
 
 def _get_all(doctype: str, filters: dict, fields: list[str]) -> list[dict[str, Any]]:
@@ -64,26 +67,34 @@ def get_admin_summary(period_start: str | None = None, period_end: str | None = 
 	_require_dashboard_access()
 	start, end = _period(period_start, period_end)
 	today = nowdate()
-
-	active_employees = _get_all("Employee", {"status": "Active"}, ["name"])
-	pending_leave = _get_all(
-		"Leave Application",
-		{"status": "Open", "docstatus": 0},
-		["name"],
+	access = {
+		doctype: bool(frappe.has_permission(doctype, "read")) for doctype in _READ_DOCTYPES
+	}
+	active_employees = (
+		_get_all("Employee", {"status": "Active"}, ["name"]) if access["Employee"] else []
 	)
-	today_attendance = _get_all(
-		"Attendance",
-		{"attendance_date": today, "docstatus": 1},
-		["status"],
+	pending_leave = (
+		_get_all("Leave Application", {"status": "Open", "docstatus": 0}, ["name"])
+		if access["Leave Application"]
+		else []
 	)
-	salary_slips = _get_all(
-		"Salary Slip",
-		{
-			"docstatus": 1,
-			"start_date": [">=", start],
-			"end_date": ["<=", end],
-		},
-		["gross_pay", "net_pay"],
+	today_attendance = (
+		_get_all("Attendance", {"attendance_date": today, "docstatus": 1}, ["status"])
+		if access["Attendance"]
+		else []
+	)
+	salary_slips = (
+		_get_all(
+			"Salary Slip",
+			{
+				"docstatus": 1,
+				"start_date": [">=", start],
+				"end_date": ["<=", end],
+			},
+			["gross_pay", "net_pay"],
+		)
+		if access["Salary Slip"]
+		else []
 	)
 
 	attendance_counts = {
@@ -94,6 +105,12 @@ def get_admin_summary(period_start: str | None = None, period_end: str | None = 
 	return {
 		"period_start": str(start),
 		"period_end": str(end),
+		"access": {
+			"employees": access["Employee"],
+			"leave": access["Leave Application"],
+			"attendance": access["Attendance"],
+			"payroll": access["Salary Slip"],
+		},
 		"active_employees": len(active_employees),
 		"pending_leave_requests": len(pending_leave),
 		"attendance_today": attendance_counts,

@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "name": "payore-employee-dashboard",
+ "page_name": "payore-employee-dashboard",
+ "title": "My PayOre",
+ "module": "PayOre",
+ "standard": "Yes",
+ "system_page": 0,
+ "roles": [
+  {"role": "Employee"},
+  {"role": "Employee Self Service"}
+ ]
+}

@@ -9,6 +9,8 @@
  "roles": [
   {"role": "System Manager"},
   {"role": "HR Manager"},
-  {"role": "Payroll Manager"}
+  {"role": "Payroll Manager"},
+  {"role": "Finance Manager"},
+  {"role": "Accounts Manager"}
  ]
 }
