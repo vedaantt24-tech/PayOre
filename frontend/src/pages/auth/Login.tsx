@@ -1,4 +1,4 @@
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { post, setCsrf } from '../../lib/api';
@@ -7,7 +7,7 @@ import { Alert, Button, Input } from '../../components/ui';
 import AuthShell from './AuthShell';
 
 export default function Login() {
-  const { user, refresh, allowRegistration } = useAuth();
+  const { user, refresh, setupRequired } = useAuth();
   const nav = useNavigate();
   const loc = useLocation() as any;
   const f = useForm({ email: '', password: '' });
@@ -25,7 +25,7 @@ export default function Login() {
         {f.formError && !Object.keys(f.errors).length && <Alert tone="danger">{f.formError}</Alert>}
         <Button type="submit" className="w-full" loading={f.busy} icon={LogIn}>Sign in</Button>
         <p className="text-center text-xs text-muted">Forgot your password? Ask your company administrator to reset it.</p>
-        {allowRegistration && <p className="border-t border-line pt-4 text-center text-sm text-muted">New to PayOre? <Link to="/register" className="font-medium text-tomato-600 hover:underline">Register your company</Link></p>}
+        {setupRequired && <Alert tone="info">PayOre has not been set up yet. The owner creates your company and its first administrator from the Owner Control Center.</Alert>}
       </form>
     </AuthShell>
   );

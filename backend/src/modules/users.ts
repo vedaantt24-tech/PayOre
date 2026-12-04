@@ -9,7 +9,6 @@ import { badRequest, conflict, notFound } from '../utils/http.js';
 import { idParam } from '../utils/validate.js';
 import { validatePassword } from './auth.js';
 import { cid } from '../tenancy.js';
-import { ADMIN_ROLES, assertUserCapacity, requireFeature } from '../services/entitlements.js';
 
 /** 404 unless the user belongs to the caller's company. */
 async function ownUser(id: number) {
@@ -37,7 +36,7 @@ r.get('/roles', async (_req, res) => {
 });
 
 /** Configurable permissions per role. Super Admin always keeps every permission. */
-r.put('/roles/:id/permissions', requireFeature('advanced_permissions'), async (req, res) => {
+r.put('/roles/:id/permissions', async (req, res) => {
   const id = idParam(req.params.id);
   const b = z.object({ permission_ids: z.array(z.number().int().positive()) }).parse(req.body);
   const role = await queryOne<any>('SELECT * FROM roles WHERE id = ?', [id]);
@@ -60,7 +59,6 @@ r.post('/', async (req, res) => {
   if (await queryOne('SELECT id FROM users WHERE email = ?', [b.email])) throw conflict('A user with this email already exists');
   if (b.employee_id && !(await queryOne('SELECT id FROM employees WHERE id = ? AND company_id = ?', [b.employee_id, cid()]))) throw badRequest('Employee not found');
   if (b.employee_id && (await queryOne('SELECT id FROM users WHERE employee_id = ?', [b.employee_id]))) throw conflict('This employee already has a user account');
-  await assertUserCapacity(cid(), b.roles.some((x) => ADMIN_ROLES.includes(x)));
   const temp = `Po${randomToken(4)}7`;
   const id = await withTransaction(async (conn) => {
     const ins = await execute('INSERT INTO users (company_id, email, password_hash, full_name, employee_id, must_change_password) VALUES (?,?,?,?,?,1)', [cid(), b.email, await bcrypt.hash(temp, 12), b.full_name, b.employee_id ?? null], conn);
@@ -79,8 +77,6 @@ r.put('/:id', async (req, res) => {
   if (b.employee_id && !(await queryOne('SELECT id FROM employees WHERE id = ? AND company_id = ?', [b.employee_id, cid()]))) throw badRequest('Employee not found');
   if (b.employee_id && (await queryOne('SELECT id FROM users WHERE employee_id = ? AND id <> ?', [b.employee_id, id]))) throw conflict('This employee is linked to another user');
   const oldRoles = await query<any>('SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ?', [id]);
-  const wasAdmin = oldRoles.some((x) => ADMIN_ROLES.includes(x.code)) && u.is_active;
-  await assertUserCapacity(cid(), !wasAdmin && b.is_active && b.roles.some((x) => ADMIN_ROLES.includes(x)));
   if (oldRoles.some((x) => x.code === 'super_admin') && !b.roles.includes('super_admin')) {
     const n = await queryOne<{ n: number }>("SELECT COUNT(*) AS n FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.code = 'super_admin' AND u.is_active = 1 AND u.company_id = ?", [cid()]);
     if (Number(n?.n) <= 1) throw badRequest('At least one active Super Admin is required');

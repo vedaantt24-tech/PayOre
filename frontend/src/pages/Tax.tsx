@@ -9,12 +9,12 @@ import { useForm } from '../components/common';
 import { Alert, Badge, Button, Card, Checkbox, ConfirmDialog, DataTable, EmptyState, Input, KeyValue, Modal, PageHeader, Select, Spinner, Tabs } from '../components/ui';
 
 export default function Tax() {
-  const { can, user, has } = useAuth();
+  const { can, user } = useAuth();
   const [sp, setSp] = useSearchParams();
   const tabs = [
-    ...(user?.employeeId && has('tax_declarations') ? [{ key: 'declaration', label: 'My tax declaration' }] : []),
-    ...(can('tax.manage') && has('tax_declarations') ? [{ key: 'declarations', label: 'Declarations' }, { key: 'estimates', label: 'TDS estimates' }] : []),
-    ...(can('compliance.manage') && has('compliance') ? [{ key: 'compliance', label: 'Compliance tracker' }, { key: 'register', label: 'Statutory register' }] : []),
+    ...(user?.employeeId ? [{ key: 'declaration', label: 'My tax declaration' }] : []),
+    ...(can('tax.manage') ? [{ key: 'declarations', label: 'Declarations' }, { key: 'estimates', label: 'TDS estimates' }] : []),
+    ...(can('compliance.manage') ? [{ key: 'compliance', label: 'Compliance tracker' }, { key: 'register', label: 'Statutory register' }] : []),
   ];
   const tab = sp.get('tab') ?? tabs[0]?.key;
   return (

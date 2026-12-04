@@ -1,21 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, DatabaseBackup, Download, KeyRound, Save } from 'lucide-react';
+import { Bell, DatabaseBackup, Download, KeyRound } from 'lucide-react';
 import { useApi } from '../../hooks/useApi';
-import { download, post, put, qs, setCsrf } from '../../lib/api';
+import { download, post, qs, setCsrf } from '../../lib/api';
 import { fdatetime, fileSize, titleCase } from '../../lib/format';
 import { useAction, useForm } from '../../components/common';
-import { Alert, Button, Card, Checkbox, DataTable, EmptyState, Input, Modal, PageHeader, Pagination, Select, Spinner, Tabs, cx } from '../../components/ui';
+import { Alert, Button, Card, DataTable, EmptyState, Input, Modal, PageHeader, Pagination, Select, Spinner, Tabs, cx } from '../../components/ui';
 
 export default function System() {
   const [tab, setTab] = useState('notifications');
   return (
     <div>
-      <PageHeader title="Notifications & System" subtitle="Owner alerts, audit trail, registration and billing settings, database backups" />
-      <Tabs tabs={[{ key: 'notifications', label: 'Notifications' }, { key: 'audit', label: 'Owner audit log' }, { key: 'settings', label: 'Platform settings' }, { key: 'backups', label: 'Backups' }, { key: 'account', label: 'My owner account' }]} value={tab} onChange={setTab} />
+      <PageHeader title="Notifications & System" subtitle="Owner alerts, audit trail, database backups and your owner account" />
+      <Tabs tabs={[{ key: 'notifications', label: 'Notifications' }, { key: 'audit', label: 'Owner audit log' }, { key: 'backups', label: 'Backups' }, { key: 'account', label: 'My owner account' }]} value={tab} onChange={setTab} />
       {tab === 'notifications' && <Notifications />}
       {tab === 'audit' && <Audit />}
-      {tab === 'settings' && <PlatformSettings />}
       {tab === 'backups' && <Backups />}
       {tab === 'account' && <Account />}
     </div>
@@ -47,11 +46,11 @@ function Audit() {
   const { data, loading } = useApi<any>(`/owner/audit${qs({ entity, page })}`);
   const [view, setView] = useState<any>(null);
   return (
-    <Card padded={false} title="Owner audit log" subtitle="Append-only record of every owner action" actions={<Select value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1); }} placeholder="All" options={['company', 'subscription', 'sponsorship', 'payment', 'invoice', 'plan', 'discount', 'settings', 'report', 'database', 'owner'].map((x) => ({ value: x, label: titleCase(x) }))} />}>
+    <Card padded={false} title="Owner audit log" subtitle="Append-only record of every owner action" actions={<Select value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1); }} placeholder="All" options={['company', 'database', 'owner'].map((x) => ({ value: x, label: titleCase(x) }))} />}>
       {loading && !data ? <Spinner /> : <>
         <DataTable rows={data.data} pageSize={100} onRowClick={setView} empty={<EmptyState title="No entries" />} columns={[
           { key: 'created_at', header: 'When', render: (r) => fdatetime(r.created_at) }, { key: 'owner_email', header: 'Owner' }, { key: 'action', header: 'Action', render: (r) => titleCase(r.action) },
-          { key: 'entity', header: 'Entity', render: (r) => `${titleCase(r.entity)}${r.entity_id ? ` #${r.entity_id}` : ''}` }, { key: 'company_id', header: 'Company', render: (r) => r.company_id ?? '—' }, { key: 'ip_address', header: 'IP' }]} />
+          { key: 'entity', header: 'Entity', render: (r) => `${titleCase(r.entity)}${r.entity_id ? ` #${r.entity_id}` : ''}` }, { key: 'ip_address', header: 'IP' }]} />
         <Pagination page={data.page} pages={Math.max(1, Math.ceil(data.total / data.pageSize))} total={data.total} onChange={setPage} />
       </>}
       <Modal open={!!view} onClose={() => setView(null)} size="lg" title={titleCase(view?.action)}>
@@ -61,40 +60,11 @@ function Audit() {
   );
 }
 
-function PlatformSettings() {
-  const { data, loading, reload } = useApi<any>('/owner/platform-settings');
-  const plans = useApi<any[]>('/owner/plans');
-  const [s, setS] = useState<any>(null);
-  const { run, busy } = useAction();
-  useEffect(() => { if (data) setS(structuredClone(data)); }, [data]);
-  if (loading || !s) return <Spinner />;
-  const set = (g: string, k: string, v: any) => setS({ ...s, [g]: { ...s[g], [k]: v } });
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card title="Customer registration">
-        <div className="space-y-3">
-          <Checkbox label="Allow companies to register themselves" hint="When off, only you can create companies" checked={s.registration.allowSelfRegistration} onChange={(v) => set('registration', 'allowSelfRegistration', v)} />
-          <Select label="Plan for new registrations" value={s.registration.defaultPlanCode} onChange={(e) => set('registration', 'defaultPlanCode', e.target.value)} options={(plans.data ?? []).filter((p) => p.is_active).map((p) => ({ value: p.code, label: p.name }))} />
-          <Checkbox label="Start new companies on a trial of that plan" checked={s.registration.startTrial} onChange={(v) => set('registration', 'startTrial', v)} />
-        </div>
-      </Card>
-      <Card title="Billing">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Invoice prefix" value={s.billing.invoicePrefix} onChange={(e) => set('billing', 'invoicePrefix', e.target.value.toUpperCase())} />
-          <Input label="Payment terms (days)" type="number" value={s.billing.paymentTermsDays} onChange={(e) => set('billing', 'paymentTermsDays', e.target.value)} />
-          <Input label="Tax / GST note for invoices" className="sm:col-span-2" value={s.billing.gstNote} onChange={(e) => set('billing', 'gstNote', e.target.value)} />
-        </div>
-      </Card>
-      <div className="lg:col-span-2"><Button icon={Save} loading={busy === 's'} onClick={() => run('s', () => put('/owner/platform-settings', s), 'Platform settings saved').then(reload)}>Save settings</Button></div>
-    </div>
-  );
-}
-
 function Backups() {
   const { data, loading, reload } = useApi<any[]>('/owner/backups');
   const { run, busy } = useAction();
   return (
-    <Card padded={false} title="Database backups" subtitle="A full backup contains every customer's data — only you can create or download it" actions={<Button icon={DatabaseBackup} loading={busy === 'b'} onClick={() => run('b', () => post('/owner/backups'), 'Backup created').then(reload)}>Create backup now</Button>}>
+    <Card padded={false} title="Database backups" subtitle="A full backup contains all company data — only you can create or download it" actions={<Button icon={DatabaseBackup} loading={busy === 'b'} onClick={() => run('b', () => post('/owner/backups'), 'Backup created').then(reload)}>Create backup now</Button>}>
       <div className="p-4 pb-0"><Alert tone="warning">Store backups securely (encrypted drive or folder). Also back up the <code>storage</code> folder and <code>backend/.env</code> (DATA_ENCRYPTION_KEY).</Alert></div>
       <DataTable loading={loading} rowKey="name" rows={data ?? []} empty={<EmptyState icon={DatabaseBackup} title="No backups yet" />} columns={[
         { key: 'name', header: 'File' }, { key: 'size', header: 'Size', render: (r) => fileSize(r.size) }, { key: 'created_at', header: 'Created', render: (r) => fdatetime(r.created_at.replace('T', ' ')) },

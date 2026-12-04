@@ -12,7 +12,6 @@ import { loadSettings, saveSetting, DEFAULTS, type SettingsMap } from '../servic
 import { badRequest, notFound } from '../utils/http.js';
 import { zOptStr } from '../utils/validate.js';
 import { cid } from '../tenancy.js';
-import { getEntitlements, usage, FEATURES } from '../services/entitlements.js';
 
 const r = Router();
 
@@ -28,14 +27,6 @@ r.get('/company/logo', async (_req, res) => {
   const data = c?.logo_path ? await readFile('branding', c.logo_path) : null;
   if (data) { res.setHeader('Content-Type', c.logo_path.endsWith('.png') ? 'image/png' : c.logo_path.endsWith('.webp') ? 'image/webp' : 'image/jpeg'); return res.end(data); }
   res.sendFile(path.join(BACKEND_ROOT, 'assets', 'payore-logo.jpg'));
-});
-
-/** The company's current PayOre plan, limits and usage (read-only for customers). */
-r.get('/subscription', async (_req, res) => {
-  const ent = await getEntitlements(cid());
-  const u = await usage(cid());
-  const sub = await queryOne<any>('SELECT billing_cycle, agreed_price, start_date, expiry_date, renewal_date FROM company_subscriptions WHERE company_id = ?', [cid()]);
-  res.json({ ...ent, usage: u, subscription: sub, catalog: FEATURES });
 });
 
 r.put('/company', requirePerm('settings.manage'), async (req, res) => {

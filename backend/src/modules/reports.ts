@@ -8,7 +8,6 @@ import { getSetting } from '../services/settings.js';
 import { HttpError, badRequest, forbidden } from '../utils/http.js';
 import { addMonths, formatDDMMYYYY, fyRange, fyStartYear, monthEnd, monthLabel, todayIST } from '../utils/dates.js';
 import { cid } from '../tenancy.js';
-import { hasFeature } from '../services/entitlements.js';
 
 /** Current company id as a SQL integer literal. Always an integer from the server-side session, never user input. */
 const CO = () => { const id = cid(); if (!Number.isInteger(id)) throw new Error('bad company'); return String(id); };
@@ -178,14 +177,10 @@ r.get('/:key', async (req, res) => {
   const def = REPORTS.find((d) => d.key === req.params.key);
   if (!def) throw badRequest('Unknown report');
   if (!allowed(req, def)) throw forbidden();
-  if (def.permission === 'reports.financial' && !['payroll_summary', 'salary_register'].includes(def.key) && !(await hasFeature(req.user!.companyId, 'detailed_reports'))) {
-    throw new HttpError(402, 'Detailed financial reports are not included in your plan. Please contact PayOre to upgrade.');
-  }
   const filters = Object.fromEntries(Object.entries(req.query).map(([k, v]) => [k, String(v ?? '')])) as Record<string, string>;
   const { columns, rows } = await def.build(filters);
   const format = String(req.query.format ?? 'json');
   if (format === 'json') return res.json({ key: def.key, label: def.label, columns, rows });
-  if (!(await hasFeature(req.user!.companyId, 'exports'))) throw new HttpError(402, 'Excel, PDF and CSV exports are not included in your plan. Please contact PayOre to upgrade.');
 
   await audit(req, { action: `export_${format}`, module: 'reports', recordId: def.key, newValue: filters });
   const fname = `${def.key}-${todayIST()}`;

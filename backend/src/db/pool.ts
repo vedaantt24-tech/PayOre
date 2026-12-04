@@ -1,5 +1,6 @@
 import mysql, { type Pool, type PoolConnection, type ResultSetHeader } from 'mysql2/promise';
 import { env } from '../config/env.js';
+import { withCompanyId } from './companyId.js';
 
 export const pool: Pool = mysql.createPool({
   host: env.db.host,
@@ -36,7 +37,8 @@ export async function queryOne<T = Row>(sql: string, params: unknown[] = [], con
 }
 
 export async function execute(sql: string, params: unknown[] = [], conn: Executor = pool): Promise<ResultSetHeader> {
-  const [res] = await conn.query(sql, params);
+  const [finalSql, finalParams] = withCompanyId(sql, params);
+  const [res] = await conn.query(finalSql, finalParams);
   return res as ResultSetHeader;
 }
 

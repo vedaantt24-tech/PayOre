@@ -53,19 +53,24 @@ let admin: S; let emp: S; let other: S;
 const ids: Record<string, number> = {};
 let empPassword = '';
 
-describe('company registration & authentication', () => {
-  it('registers a new company with its first administrator', async () => {
+describe('single-company setup & authentication', () => {
+  it('has no public registration; the owner sets up the one company once', async () => {
     const s = await agent();
-    expect((await s.a.get('/api/auth/status')).body.allowRegistration).toBe(true);
-    const weak = await post(s as any, '/api/auth/register', { companyName: 'Test Pvt Ltd', fullName: 'Admin User', email: 'admin@test.local', password: 'short' });
-    expect(weak.status, JSON.stringify(weak.body)).toBe(400);
-    const ok = await post(s as any, '/api/auth/register', { companyName: 'Test Pvt Ltd', fullName: 'Admin User', email: 'admin@test.local', password: 'Admin12345' });
-    expect(ok.status).toBe(201);
-    const dupEmail = await post(s as any, '/api/auth/register', { companyName: 'Other', fullName: 'Someone', email: 'admin@test.local', password: 'Hacker12345' });
-    expect(dupEmail.status).toBe(409);
-    // give the test company every feature (Enterprise) so the full payroll flow can be exercised
-    const [[co]] = await pool.query("SELECT company_id FROM users WHERE email = 'admin@test.local'");
-    await pool.query("UPDATE company_subscriptions SET plan_id = (SELECT id FROM subscription_plans WHERE code = 'enterprise'), status = 'active' WHERE company_id = ?", [co.company_id]);
+    expect((await s.a.get('/api/auth/status')).body.setupRequired).toBe(true);
+    expect([401, 404]).toContain((await post(s as any, '/api/auth/register', { companyName: 'X', fullName: 'Y Z', email: 'x@test.local', password: 'Admin12345' })).status);
+    const bcrypt = (await import('bcryptjs')).default;
+    await pool.query('INSERT INTO owner_accounts (email, password_hash, full_name) VALUES (?, ?, ?)', ['owner@api.test', await bcrypt.hash('OwnerPass12345', 10), 'Owner']);
+    const os = await agent();
+    const ol = await os.a.post('/api/owner/auth/login').set('X-CSRF-Token', os.csrf).send({ email: 'owner@api.test', password: 'OwnerPass12345' });
+    expect(ol.status).toBe(200);
+    const owner = { a: os.a, csrf: ol.body.csrfToken as string };
+    const made = await post(owner, '/api/owner/company', { companyName: 'Test Pvt Ltd', adminName: 'Admin User', adminEmail: 'admin@test.local' });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    expect((await post(owner, '/api/owner/company', { companyName: 'Second Co', adminName: 'Other Admin', adminEmail: 'other@test.local' })).status).toBe(409);
+    expect((await s.a.get('/api/auth/status')).body.setupRequired).toBe(false);
+    const first = await login('admin@test.local', made.body.tempPassword);
+    expect((await post(first, '/api/auth/change-password', { currentPassword: made.body.tempPassword, newPassword: 'short' })).status).toBe(400);
+    expect((await post(first, '/api/auth/change-password', { currentPassword: made.body.tempPassword, newPassword: 'Admin12345' })).status).toBe(200);
   });
   it('rejects wrong passwords and requests without CSRF token', async () => {
     const s = await agent();

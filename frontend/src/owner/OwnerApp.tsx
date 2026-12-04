@@ -8,12 +8,7 @@ import AuthShell from '../pages/auth/AuthShell';
 import OwnerLayout from './OwnerLayout';
 
 const Overview = lazy(() => import('./pages/Overview'));
-const Companies = lazy(() => import('./pages/Companies'));
 const CompanyProfile = lazy(() => import('./pages/CompanyProfile'));
-const Subscriptions = lazy(() => import('./pages/Subscriptions'));
-const Plans = lazy(() => import('./pages/Plans'));
-const Sponsored = lazy(() => import('./pages/Sponsored'));
-const Finance = lazy(() => import('./pages/Finance'));
 const Usage = lazy(() => import('./pages/Usage'));
 const System = lazy(() => import('./pages/System'));
 
@@ -25,7 +20,7 @@ function OwnerLogin({ onDone }: { onDone: () => Promise<void> }) {
   const f = useForm({ username: '', password: '' });
   const nav = useNavigate();
   return (
-    <AuthShell title="Owner Control Center" subtitle="Private area for the PayOre owner. Customer accounts cannot sign in here.">
+    <AuthShell title="Owner Control Center" subtitle="Private area for the PayOre owner. Company user accounts cannot sign in here.">
       <form className="space-y-4" noValidate onSubmit={async (e) => {
         e.preventDefault();
         const r = await f.submit(() => post('/owner/auth/login', f.values));
@@ -82,12 +77,7 @@ export function OwnerApp() {
           <Route path="change-password" element={owner?.mustChangePassword ? <ForcePasswordChange onDone={refresh} onLogout={logout} /> : <Navigate to="/owner" replace />} />
           <Route element={!owner ? <Navigate to="/owner/login" replace /> : owner.mustChangePassword ? <Navigate to="/owner/change-password" replace /> : <OwnerLayout />}>
             <Route index element={<Overview />} />
-            <Route path="companies" element={<Companies />} />
-            <Route path="companies/:id" element={<CompanyProfile />} />
-            <Route path="subscriptions" element={<Subscriptions />} />
-            <Route path="plans" element={<Plans />} />
-            <Route path="sponsored" element={<Sponsored />} />
-            <Route path="finance" element={<Finance />} />
+            <Route path="company" element={<CompanyProfile />} />
             <Route path="usage" element={<Usage />} />
             <Route path="system" element={<System />} />
             <Route path="*" element={<Navigate to="/owner" replace />} />

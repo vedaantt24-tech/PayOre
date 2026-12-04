@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Building2, CreditCard, Crown, Gauge, Gift, Layers, LogOut, Menu, Activity, Settings2, Wallet, X } from 'lucide-react';
+import { Bell, Building2, Crown, Gauge, LogOut, Menu, Activity, Settings2, X } from 'lucide-react';
 import { Logo } from '../components/common';
 import { cx } from '../components/ui';
 import { get, post } from '../lib/api';
@@ -9,12 +9,8 @@ import { useOwner } from './OwnerApp';
 
 const NAV = [
   { to: '/owner', label: 'Overview', icon: Gauge, end: true },
-  { to: '/owner/companies', label: 'Companies', icon: Building2 },
-  { to: '/owner/subscriptions', label: 'Subscriptions', icon: CreditCard },
-  { to: '/owner/sponsored', label: 'My Sponsored Companies', icon: Gift },
-  { to: '/owner/plans', label: 'Plans & Discounts', icon: Layers },
-  { to: '/owner/finance', label: 'Payments & Revenue', icon: Wallet },
-  { to: '/owner/usage', label: 'Product Usage', icon: Activity },
+  { to: '/owner/company', label: 'Company', icon: Building2 },
+  { to: '/owner/usage', label: 'Usage Analytics', icon: Activity },
   { to: '/owner/system', label: 'Notifications & System', icon: Settings2 },
 ];
 
@@ -88,7 +84,7 @@ export default function OwnerLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-cream/90 px-4 backdrop-blur md:px-6">
           <button className="rounded-lg p-2 lg:hidden" onClick={() => setMobile(true)} aria-label="Menu"><Menu className="size-5" /></button>
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{title}</p><p className="text-xs text-muted">PayOre business management</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{title}</p><p className="text-xs text-muted">Private owner area</p></div>
           <Notifications />
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-full bg-tomato-500 text-xs font-bold text-white">{initials(owner?.fullName ?? 'O')}</span>

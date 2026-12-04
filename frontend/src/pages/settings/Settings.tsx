@@ -10,12 +10,11 @@ import { Alert, Badge, Button, Card, Checkbox, ConfirmDialog, DataTable, EmptySt
 import { AuditLogs, PayrollStatutory, TaxRules, UsersRoles } from './SettingsAdvanced';
 
 export default function Settings() {
-  const { can, has } = useAuth();
+  const { can } = useAuth();
   const { tab: t } = useParams();
   const nav = useNavigate();
   const sections = [
     { key: 'company', label: 'Company profile', show: can('settings.manage') },
-    { key: 'subscription', label: 'PayOre plan', show: can('settings.manage', 'users.manage', 'payroll.view', 'employees.manage') },
     { key: 'organization', label: 'Departments & designations', show: can('employees.manage') },
     { key: 'schedules', label: 'Work schedules', show: can('attendance.manage') },
     { key: 'leave', label: 'Leave policies', show: can('leave.manage') },
@@ -23,7 +22,7 @@ export default function Settings() {
     { key: 'tax', label: 'Income tax rules', show: can('settings.manage') },
     { key: 'users', label: 'Users & roles', show: can('users.manage') },
     { key: 'security', label: 'Security', show: can('settings.manage') },
-    { key: 'audit', label: 'Audit logs', show: can('audit.view') && has('audit_logs') },
+    { key: 'audit', label: 'Audit logs', show: can('audit.view') },
   ].filter((s) => s.show);
   const tab = t && sections.some((s) => s.key === t) ? t : sections[0]?.key;
   return (
@@ -43,7 +42,6 @@ export default function Settings() {
           {tab === 'users' && <UsersRoles />}
           {tab === 'security' && <Security />}
           {tab === 'audit' && <AuditLogs />}
-          {tab === 'subscription' && <Subscription />}
         </div>
       </div>
     </div>
@@ -203,36 +201,5 @@ function Security() {
       {f.formError && <div className="mt-3"><Alert tone="danger">{f.formError}</Alert></div>}
       <div className="mt-4"><Alert tone="info">Passwords are hashed with bcrypt, sessions use secure HTTP-only cookies, and PAN/Aadhaar/bank numbers are encrypted with AES-256. Enable HTTPS and set COOKIE_SECURE=true in production.</Alert></div>
     </Card>
-  );
-}
-
-function Subscription() {
-  const { data, loading } = useApi<any>('/settings/subscription');
-  if (loading || !data) return <Spinner />;
-  const pct = (used: number, lim: number | null) => (lim ? Math.min(100, Math.round((used / lim) * 100)) : 0);
-  const groups = [...new Set<string>(data.catalog.map((f: any) => f.group))];
-  return (
-    <div className="space-y-4">
-      <Card title="Your PayOre plan" actions={<Badge tone={data.sponsored ? 'red' : 'green'}>{data.sponsored ? 'Owner sponsored' : titleCase(data.status)}</Badge>}>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div><p className="text-xs text-muted">Plan</p><p className="text-2xl font-semibold">{data.planName}</p>{data.expiryDate && <p className="text-xs text-muted">{data.sponsored ? 'Free access until' : 'Valid until'} {data.expiryDate.split('-').reverse().join('-')}</p>}</div>
-          {[['Active employees', data.usage.employees, data.employeeLimit], ['Admin / HR / manager accounts', data.usage.adminUsers, data.userLimit]].map(([l, u, lim]) => (
-            <div key={l as string}><p className="text-xs text-muted">{l}</p><p className="text-lg font-semibold tabular-nums">{u as number}{lim ? ` / ${lim}` : ' (unlimited)'}</p>
-              {lim ? <div className="mt-1 h-2 rounded-full bg-cream-200"><div className={cx('h-2 rounded-full', pct(u as number, lim as number) >= 90 ? 'bg-tomato-500' : 'bg-sage-400')} style={{ width: `${pct(u as number, lim as number)}%` }} /></div> : null}</div>
-          ))}
-        </div>
-        {data.fallback && <div className="mt-4"><Alert tone="warning">Your subscription is {data.status}. You are on Free-plan limits until it is renewed. All your existing data is safe.</Alert></div>}
-        <p className="mt-4 text-sm text-muted">To upgrade, renew or change your plan, contact PayOre. Plan changes are applied by PayOre and take effect immediately.</p>
-      </Card>
-      <Card title="Included features">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {groups.map((g) => (
-            <div key={g}><p className="label">{g}</p><ul className="space-y-1 text-sm">{data.catalog.filter((f: any) => f.group === g).map((f: any) => (
-              <li key={f.key} className={cx('flex items-center gap-2', !data.features.includes(f.key) && 'text-muted line-through')}><span className={cx('size-1.5 rounded-full', data.features.includes(f.key) ? 'bg-sage-500' : 'bg-cream-300')} />{f.label}</li>
-            ))}</ul></div>
-          ))}
-        </div>
-      </Card>
-    </div>
   );
 }

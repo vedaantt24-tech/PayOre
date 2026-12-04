@@ -14,7 +14,6 @@ import { audit } from '../services/audit.js';
 import { createApproval, registerApprovalHandler } from '../services/approvals.js';
 import { todayIST } from '../utils/dates.js';
 import { cid } from '../tenancy.js';
-import { assertEmployeeCapacity } from '../services/entitlements.js';
 import { trackUsage } from '../services/usage.js';
 
 /** 404 unless the employee belongs to the signed-in user's company. */
@@ -170,7 +169,6 @@ r.post('/', requirePerm('employees.manage'), async (req, res) => {
   const b = employeeSchema.parse(req.body);
   const login = z.object({ create_login: z.boolean().default(false) }).parse(req.body);
   await validateRefs(b);
-  await assertEmployeeCapacity(cid());
   const result = await withTransaction(async (conn) => {
     const code = b.employee_code ?? (await nextEmployeeCode(conn));
     const cols = { ...toColumns(b), employee_code: code, company_id: cid() };

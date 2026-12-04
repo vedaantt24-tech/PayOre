@@ -39,11 +39,9 @@ async function main() {
   const today = todayIST();
 
   await withTransaction(async (conn) => {
-    const prov = await provisionCompany(conn, { companyName: 'Demo Company (sample data)', adminName: 'Demo Super Admin', adminEmail: 'admin@demo.payore.local', password, source: 'owner' });
+    const prov = await provisionCompany(conn, { companyName: 'Demo Company (sample data)', adminName: 'Demo Super Admin', adminEmail: 'admin@demo.payore.local', password });
     const CID = prov.companyId;
     await execute("UPDATE companies SET city = 'Bengaluru', state = 'Karnataka', pincode = '560001', address_line1 = '1 Sample Street' WHERE id = ?", [CID], conn);
-    // demo company gets full features so every module can be explored (an owner-side subscription, no payment involved)
-    await execute("UPDATE company_subscriptions SET plan_id = (SELECT id FROM subscription_plans WHERE code = 'enterprise'), status = 'trial', expiry_date = ? WHERE company_id = ?", [addDays(today, 60), CID], conn);
     const dept: Record<string, number> = {};
     for (const [name, code] of [['Engineering', 'ENG'], ['Sales', 'SAL'], ['Finance', 'FIN'], ['Human Resources', 'HR'], ['Operations', 'OPS']]) {
       dept[name] = (await execute('INSERT INTO departments (company_id, name, code) VALUES (?, ?, ?)', [CID, name, code], conn)).insertId;
@@ -119,13 +117,6 @@ async function main() {
     await execute('INSERT INTO notifications (user_id, title, message, link) VALUES (?, ?, ?, ?)', [mgrUser!.id, 'Approval needed', `Casual Leave: Kabir Nair, ${next}`, '/approvals'], conn);
     await execute("INSERT INTO payroll_adjustments (employee_id, payroll_month, kind, category, description, amount, is_taxable) VALUES (?, ?, 'earning', 'bonus', 'Quarterly performance bonus (demo)', 15000, 1)", [ids.DEMO002, from], conn);
     void monthEnd;
-    // a second, separate sample company shows how companies are isolated
-    const other = await provisionCompany(conn, { companyName: 'Sample Startup (demo)', adminName: 'Startup Admin', adminEmail: 'admin@startup.demo.payore.local', password, source: 'owner' });
-    for (const [i, n] of ['Riya Das', 'Arjun Sen'].entries()) {
-      const [first, last] = n.split(' ');
-      await execute("INSERT INTO employees (company_id, employee_code, first_name, last_name, email, date_of_joining, status, is_demo) VALUES (?, ?, ?, ?, ?, ?, 'active', 1)",
-        [other.companyId, `EMP000${i + 1}`, first, last, `${first.toLowerCase()}@startup.demo.payore.local`, '2025-07-01'], conn);
-    }
   });
   console.log('\nDemo data added (10 fictional employees, codes DEMO001-DEMO010).');
   console.log('Demo logins (password = DEMO_PASSWORD from backend/.env):');

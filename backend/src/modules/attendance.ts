@@ -11,7 +11,6 @@ import { idParam, zDate } from '../utils/validate.js';
 import { isDate, monthEnd, nowIST, todayIST } from '../utils/dates.js';
 import { cid } from '../tenancy.js';
 import { ownEmployee } from './employees.js';
-import { requireFeature } from '../services/entitlements.js';
 import { trackUsage } from '../services/usage.js';
 
 const r = Router();
@@ -125,7 +124,7 @@ r.put('/records', requirePerm('attendance.manage'), async (req, res) => {
   res.json({ ok: true });
 });
 
-r.post('/bulk', requirePerm('attendance.manage'), requireFeature('advanced_attendance'), async (req, res) => {
+r.post('/bulk', requirePerm('attendance.manage'), async (req, res) => {
   const b = z.object({ att_date: zDate, entries: z.array(z.object({ employee_id: z.number().int().positive(), status: z.enum(STATUSES) })).min(1).max(1000) }).parse(req.body);
   if (b.att_date > todayIST()) throw badRequest('Attendance cannot be recorded for a future date');
   const ids = [...new Set(b.entries.map((e) => e.employee_id))];
@@ -162,7 +161,7 @@ export function normalizeDate(s: string): string | null {
 }
 
 /** CSV columns: employee_code,date,check_in,check_out,status  (date as DD-MM-YYYY or YYYY-MM-DD; times HH:MM; status optional) */
-r.post('/import', requirePerm('attendance.manage'), requireFeature('advanced_attendance'), upload.single('file'), async (req, res) => {
+r.post('/import', requirePerm('attendance.manage'), upload.single('file'), async (req, res) => {
   if (!req.file) throw badRequest('Please choose a CSV file');
   const text = req.file.buffer.toString('utf8').replace(/^﻿/, '');
   const lines = text.split(/\r?\n/).filter((l) => l.trim());

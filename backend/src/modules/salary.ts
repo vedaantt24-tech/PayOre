@@ -13,7 +13,6 @@ import { D, sum } from '../utils/money.js';
 import { addDays, monthLabel } from '../utils/dates.js';
 import { cid } from '../tenancy.js';
 import { ownEmployee } from './employees.js';
-import { requireFeature } from '../services/entitlements.js';
 
 const r = Router();
 const CALC = ['fixed', 'percent_of_ctc', 'percent_of_basic', 'balancing'] as const;
@@ -84,7 +83,7 @@ async function saveStructureLines(conn: any, id: number, b: z.infer<typeof struc
     await execute('INSERT INTO salary_structure_components (structure_id, component_id, calc_type, value, sort_order) VALUES (?,?,?,?,?)', [id, c.component_id, c.calc_type, c.value, c.sort_order], conn);
   }
 }
-r.post('/structures', requirePerm('salary.manage'), requireFeature('salary_structures'), async (req, res) => {
+r.post('/structures', requirePerm('salary.manage'), async (req, res) => {
   const b = structSchema.parse(req.body);
   await validateStructure(b);
   const id = await withTransaction(async (conn) => {
@@ -95,7 +94,7 @@ r.post('/structures', requirePerm('salary.manage'), requireFeature('salary_struc
   });
   res.status(201).json({ id });
 });
-r.put('/structures/:id', requirePerm('salary.manage'), requireFeature('salary_structures'), async (req, res) => {
+r.put('/structures/:id', requirePerm('salary.manage'), async (req, res) => {
   const id = idParam(req.params.id);
   const b = structSchema.parse(req.body);
   await validateStructure(b);

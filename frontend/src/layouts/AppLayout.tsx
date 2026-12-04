@@ -10,19 +10,19 @@ import { cx } from '../components/ui';
 import { get, post } from '../lib/api';
 import { fdatetime, initials } from '../lib/format';
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; show: (can: (...p: string[]) => boolean, u: any, has: (f: string) => boolean) => boolean }
+export interface NavItem { to: string; label: string; icon: LucideIcon; show: (can: (...p: string[]) => boolean, u: any) => boolean }
 
 export const NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: Gauge, show: () => true },
   { to: '/employees', label: 'Employees', icon: Users, show: (can, u) => can('employees.view', 'employees.manage') || u.hasReports || !!u.employeeId },
   { to: '/attendance', label: 'Attendance', icon: CalendarCheck, show: (can, u) => !!u.employeeId || can('attendance.view_all', 'attendance.manage') || u.hasReports },
   { to: '/leave', label: 'Leave Management', icon: CalendarDays, show: (can, u) => !!u.employeeId || can('leave.view_all', 'leave.manage') },
-  { to: '/payroll', label: 'Payroll', icon: BadgeIndianRupee, show: (can, _u, has) => has('payroll') && can('payroll.view', 'salary.view', 'salary.manage', 'payroll.process') },
-  { to: '/reimbursements', label: 'Reimbursements', icon: Receipt, show: (can, u, has) => has('reimbursements') && (!!u.employeeId || can('reimbursements.view_all')) },
-  { to: '/payslips', label: 'Payslips', icon: FileText, show: (can, u, has) => has('payslips') && (!!u.employeeId || can('payslips.view_all')) },
-  { to: '/tax', label: 'Tax & Compliance', icon: Landmark, show: (can, u, has) => (has('tax_declarations') && (!!u.employeeId || can('tax.manage'))) || (has('compliance') && can('compliance.manage')) },
-  { to: '/contractors', label: 'Contractors', icon: HandCoins, show: (can, _u, has) => has('contractors') && can('contractors.manage') },
-  { to: '/letters', label: 'Letters & Documents', icon: FileSignature, show: (can, _u, has) => has('letters') && can('letters.manage') },
+  { to: '/payroll', label: 'Payroll', icon: BadgeIndianRupee, show: (can, _u) => can('payroll.view', 'salary.view', 'salary.manage', 'payroll.process') },
+  { to: '/reimbursements', label: 'Reimbursements', icon: Receipt, show: (can, u) => (!!u.employeeId || can('reimbursements.view_all')) },
+  { to: '/payslips', label: 'Payslips', icon: FileText, show: (can, u) => (!!u.employeeId || can('payslips.view_all')) },
+  { to: '/tax', label: 'Tax & Compliance', icon: Landmark, show: (can, u) => !!u.employeeId || can('tax.manage', 'compliance.manage') },
+  { to: '/contractors', label: 'Contractors', icon: HandCoins, show: (can, _u) => can('contractors.manage') },
+  { to: '/letters', label: 'Letters & Documents', icon: FileSignature, show: (can, _u) => can('letters.manage') },
   { to: '/reports', label: 'Reports', icon: BarChart3, show: (can) => can('reports.view', 'reports.financial') },
   { to: '/approvals', label: 'Approvals', icon: ClipboardCheck, show: () => true },
   { to: '/settings', label: 'Settings', icon: Settings, show: (can) => can('settings.manage', 'users.manage', 'audit.view', 'employees.manage', 'leave.manage', 'attendance.manage', 'salary.manage') },
@@ -124,8 +124,8 @@ function ProfileMenu() {
 }
 
 function SideNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
-  const { can, user, has } = useAuth();
-  const items = NAV.filter((n) => n.show(can, user, has));
+  const { can, user } = useAuth();
+  const items = NAV.filter((n) => n.show(can, user));
   return (
     <nav className="scrollbar-thin flex-1 space-y-0.5 overflow-y-auto px-2 py-3" aria-label="Main">
       {items.map((n) => (
@@ -141,7 +141,7 @@ function SideNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
 }
 
 export default function AppLayout() {
-  const { companyName, plan } = useAuth();
+  const { companyName } = useAuth();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('payore.sidebar') === '1');
   const [mobile, setMobile] = useState(false);
   const loc = useLocation();
@@ -182,7 +182,6 @@ export default function AppLayout() {
             <Breadcrumbs />
           </div>
           <span className="hidden items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs text-muted md:flex"><ShieldCheck className="size-3.5 text-sage-600" />{companyName}</span>
-          {plan && <Link to="/settings/subscription" className={cx('hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-block', plan.sponsored ? 'bg-tomato-50 text-tomato-700' : 'bg-sage-100 text-sage-800')} title="Your PayOre plan">{plan.sponsored ? 'Sponsored' : plan.name}{plan.fallback ? ' (limited)' : ''}</Link>}
           <Notifications />
           <ProfileMenu />
         </header>

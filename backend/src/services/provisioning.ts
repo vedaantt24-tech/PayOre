@@ -1,16 +1,20 @@
-/** Creates a new customer company with its own defaults, roles, admin account and starting subscription. */
+/**
+ * Company setup for the single-company edition of PayOre.
+ * PayOre serves exactly one company: the owner creates it once (with its first administrator)
+ * from the Owner Control Center. Creating a second company is refused.
+ */
 import type { PoolConnection } from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
 import { execute, queryOne } from '../db/pool.js';
 import { conflict } from '../utils/http.js';
-import { addDays, todayIST } from '../utils/dates.js';
 import { LEAVE_TYPES, LETTER_TEMPLATES, ROLE_DEFAULTS, SALARY_COMPONENTS } from './companyDefaults.js';
 import { notifyOwner } from './ownerNotify.js';
 
-async function platformSetting<T>(conn: PoolConnection, key: string, fallback: T): Promise<T> {
-  const r = await queryOne<{ setting_value: string }>('SELECT setting_value FROM platform_settings WHERE setting_key = ?', [key], conn);
-  try { return r ? { ...fallback, ...JSON.parse(r.setting_value) } : fallback; } catch { return fallback; }
+/** The one company this installation serves (the oldest company record), or null before setup. */
+export async function getCompany(conn?: PoolConnection) {
+  return queryOne<{ id: number; name: string; company_code: string; status: string }>('SELECT id, name, company_code, status FROM companies ORDER BY id LIMIT 1', [], conn);
 }
+export const companyExists = async () => !!(await getCompany());
 
 export async function seedCompanyDefaults(conn: PoolConnection, companyId: number) {
   for (const [role, perms] of Object.entries(ROLE_DEFAULTS)) {
@@ -38,13 +42,16 @@ export async function seedCompanyDefaults(conn: PoolConnection, companyId: numbe
   }
 }
 
-export interface NewCompany { companyName: string; adminName: string; adminEmail: string; password: string; phone?: string | null; source: 'self' | 'owner'; mustChangePassword?: boolean }
+export interface NewCompany { companyName: string; adminName: string; adminEmail: string; password: string; phone?: string | null; source?: 'owner'; mustChangePassword?: boolean }
 
+/** Creates THE company with its defaults and first Super Admin. Fails if a company already exists. */
 export async function provisionCompany(conn: PoolConnection, c: NewCompany) {
-  const exists = await queryOne('SELECT id FROM users WHERE email = ?', [c.adminEmail], conn);
-  if (exists) throw conflict('An account with this email already exists. Sign in instead, or use another email.');
-  const res = await execute("INSERT INTO companies (company_code, name, email, phone, contact_name, registration_source) VALUES (UUID_SHORT(), ?, ?, ?, ?, ?)",
-    [c.companyName, c.adminEmail, c.phone ?? null, c.adminName, c.source], conn);
+  // lock the companies table read so two setup requests cannot both succeed
+  const existing = await queryOne('SELECT id FROM companies ORDER BY id LIMIT 1 FOR UPDATE', [], conn);
+  if (existing) throw conflict('PayOre is already set up for a company. This edition serves one company only.');
+  if (await queryOne('SELECT id FROM users WHERE email = ?', [c.adminEmail], conn)) throw conflict('An account with this email already exists.');
+  const res = await execute("INSERT INTO companies (company_code, name, email, phone, contact_name, registration_source) VALUES (UUID_SHORT(), ?, ?, ?, ?, 'owner')",
+    [c.companyName, c.adminEmail, c.phone ?? null, c.adminName], conn);
   const companyId = res.insertId;
   const code = `PO${String(companyId).padStart(5, '0')}`;
   await execute('UPDATE companies SET company_code = ? WHERE id = ?', [code, companyId], conn);
@@ -52,24 +59,6 @@ export async function provisionCompany(conn: PoolConnection, c: NewCompany) {
   const u = await execute('INSERT INTO users (company_id, email, password_hash, full_name, must_change_password) VALUES (?,?,?,?,?)',
     [companyId, c.adminEmail, await bcrypt.hash(c.password, 12), c.adminName, c.mustChangePassword ? 1 : 0], conn);
   await execute("INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE code = 'super_admin'", [u.insertId], conn);
-
-  const reg = await platformSetting(conn, 'registration', { allowSelfRegistration: true, defaultPlanCode: 'free', startTrial: false });
-  const plan = (await queryOne<any>('SELECT * FROM subscription_plans WHERE code = ? AND is_active = 1', [reg.defaultPlanCode], conn))
-    ?? (await queryOne<any>("SELECT * FROM subscription_plans WHERE code = 'free'", [], conn));
-  const today = todayIST();
-  const trial = reg.startTrial && plan.trial_days > 0;
-  const status = trial ? 'trial' : Number(plan.monthly_price ?? 0) === 0 && !plan.is_custom_pricing ? 'free' : 'trial';
-  const expiry = status === 'trial' ? addDays(today, Math.max(1, plan.trial_days || 14)) : null;
-  await execute('INSERT INTO company_subscriptions (company_id, plan_id, billing_cycle, status, start_date, expiry_date) VALUES (?, ?, ?, ?, ?, ?)',
-    [companyId, plan.id, 'none', status, today, expiry], conn);
-  await execute('INSERT INTO subscription_history (company_id, action, to_plan_id, to_status, start_date, expiry_date, details) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [companyId, 'registered', plan.id, status, today, expiry, JSON.stringify({ source: c.source })], conn);
-  await notifyOwner({ type: 'company_registered', title: `New company registered: ${c.companyName}`, message: `${c.adminName} <${c.adminEmail}> · ${plan.name} plan${status === 'trial' ? ' (trial)' : ''}`, companyId, dedupeKey: `reg-${companyId}` }, conn);
-  return { companyId, companyCode: code, userId: u.insertId, planName: plan.name, status };
+  await notifyOwner({ type: 'company_registered', title: `Company set up: ${c.companyName}`, message: `First administrator: ${c.adminName} <${c.adminEmail}>`, companyId, dedupeKey: `setup-${companyId}` }, conn);
+  return { companyId, companyCode: code, userId: u.insertId };
 }
-
-export async function registrationAllowed(conn: PoolConnection) {
-  return (await platformSetting(conn, 'registration', { allowSelfRegistration: true })).allowSelfRegistration;
-}
-
-

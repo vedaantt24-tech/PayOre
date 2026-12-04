@@ -32,7 +32,6 @@ import auditRoutes from './modules/audit.js';
 import notificationRoutes from './modules/notifications.js';
 import ownerAuthRoutes, { requireOwner } from './owner/auth.js';
 import ownerRoutes from './owner/routes.js';
-import { requireFeature } from './services/entitlements.js';
 
 export function createApp() {
   const app = express();
@@ -93,18 +92,18 @@ export function createApp() {
   api.use('/attendance', attendanceRoutes);
   api.use('/leave', leaveRoutes);
   api.use('/salary', salaryRoutes);
-  api.use('/payroll', requireFeature('payroll'), payrollRoutes);
-  api.use('/reimbursements', requireFeature('reimbursements'), reimbursementRoutes);
-  api.use('/payslips', requireFeature('payslips'), payslipRoutes);
-  api.use('/tax', requireFeature('tax_declarations'), taxRoutes);
-  api.use('/compliance', requireFeature('compliance'), complianceRoutes);
-  api.use('/contractors', requireFeature('contractors'), contractorRoutes);
-  api.use('/letters', requireFeature('letters'), letterRoutes);
+  api.use('/payroll', payrollRoutes);
+  api.use('/reimbursements', reimbursementRoutes);
+  api.use('/payslips', payslipRoutes);
+  api.use('/tax', taxRoutes);
+  api.use('/compliance', complianceRoutes);
+  api.use('/contractors', contractorRoutes);
+  api.use('/letters', letterRoutes);
   api.use('/reports', reportRoutes);
   api.use('/approvals', approvalRoutes);
   api.use('/settings', settingsRoutes);
   api.use('/users', userRoutes);
-  api.use('/audit', requireFeature('audit_logs'), auditRoutes);
+  api.use('/audit', auditRoutes);
   api.use('/notifications', notificationRoutes);
   app.use('/api', api);
   app.use('/api', notFoundHandler);

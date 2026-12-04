@@ -2,7 +2,7 @@
 
 PayOre is a free, self-hosted payroll and HR web application for companies in **India** (₹ INR, Asia/Kolkata, DD-MM-YYYY, April–March financial year). It runs on your own computer or server with **only free, open-source software** — no paid APIs, no subscriptions, no cloud database.
 
-PayOre supports **many customer companies**, each completely isolated from the others, plus a private **Owner Control Center** (`/owner`) where the software owner manages companies, subscription plans, payments, revenue and personally sponsored free access. See [docs/OWNER_CONTROL_CENTER.md](docs/OWNER_CONTROL_CENTER.md).
+PayOre serves **one company** per installation, plus a private **Owner Control Center** (`/owner`) for the owner: company setup, usage analytics, the owner audit log and backups (see [docs/OWNER_CONTROL_CENTER.md](docs/OWNER_CONTROL_CENTER.md)).
 
 **What it does**
 
@@ -19,7 +19,7 @@ PayOre supports **many customer companies**, each completely isolated from the o
 | Letters | 7 editable templates (offer, appointment, confirmation, revision, experience, relieving, verification) → PDF |
 | Reports | 11 reports with filters; PDF, Excel, CSV export |
 | Approvals | One inbox for leave, attendance corrections, reimbursements, payroll, salary revisions and exits, with full history |
-| Owner Control Center | Business analytics, companies, subscription plans & discounts, subscriptions, invoices, payments, refunds, revenue reports, product usage, owner-sponsored free access, owner notifications & audit |
+| Owner Control Center | One-time company setup, company profile, usage analytics, owner notifications, append-only owner audit log, backups |
 | Security | Roles & configurable permissions (enforced on the server), audit log (database-enforced append-only), bcrypt, sessions, CSRF, rate limiting, encrypted identifiers, backups |
 
 > ⚠️ **Statutory disclaimer.** Tax, PF, ESI and Professional Tax calculations use *configurable default rules* (see [docs/PAYROLL_RULES.md](docs/PAYROLL_RULES.md)). They are **estimates**, not legal advice. Review every rate in **Settings → Payroll & statutory** and **Settings → Income tax rules** against current official notifications before using PayOre for real payroll. PayOre never transfers money, files returns or connects to government portals — it produces the numbers, files and records; you make payments through your bank and the official portals.
@@ -148,7 +148,7 @@ npm run owner:create
 ```
 Then sign in at <http://localhost:5173/owner/login>. Details: [docs/OWNER_CONTROL_CENTER.md](docs/OWNER_CONTROL_CENTER.md).
 
-**A customer company:** open <http://localhost:5173/register> ("Register your company" on the sign-in page). The person who registers becomes that company's Super Admin. You can also create companies from *Owner Control Center → Companies → Create company*, and you can turn self-registration off in *Owner → Notifications & System → Platform settings*.
+**The company:** sign in to the Owner Control Center (`/owner/login`) and use **Set up your company**. It creates the company and its first Super Admin with a temporary password (shown once, must be changed at first sign-in). There is no public registration.
 **Forgot a password?** A Super Admin can reset any user in *Settings → Users*. If you are locked out entirely, run on the server:
 ```bash
 npm run admin:reset-password -- you@company.com
@@ -203,7 +203,7 @@ Demo employees use codes `DEMO001`–`DEMO010` and are flagged `is_demo = 1`. Th
 npm test
 ```
 - `backend/tests/engine.test.ts` — payroll engine: full month, LOP, half days, mid-month joiner and exit, salary revision split, ESI, February PT, bonuses/arrears/reimbursements/advances, TDS (new & old regime, rebate, marginal relief, mid-year adoption), amount in words.
-- `backend/tests/owner.test.ts` — multi-company isolation (cross-company reads/writes blocked), plan limits and feature gating, owner authorization, sponsored free access lifecycle, subscriptions with locked prices, invoices, partial payments, refunds, revenue/MRR maths, suspension, append-only owner audit.
+- `backend/tests/owner.test.ts`: single-company setup (second company refused), no plan gates or limits, removed billing endpoints, owner authorization and analytics, private owner login, all 20 triggers present.
 - `backend/tests/api.test.ts` — end-to-end against MariaDB (`DB_NAME_TEST`, **dropped and recreated every run**): setup, login/CSRF, RBAC, employee create/update/validation/encryption, audit trail, leave approval, payroll with LOP & joiner, duplicate prevention, approval, finalization, payslip PDF & access control, attendance lock, bank file & payments, arrears from back-dated revision, reversal & re-run, reimbursement workflow & upload validation, report exports, append-only audit log, dashboard.
 
 ## 14. Production build
@@ -266,7 +266,7 @@ On Vercel, uploads and generated PDFs are stored in the database (`stored_files`
 | Port 4000 or 5173 already in use | Change `PORT` in `backend/.env` (and the proxy target in `frontend/vite.config.ts`), or stop the other program. |
 | "Security token missing or expired" | Refresh the page (session expired). |
 | Account locked | Wait the lock period, or a Super Admin clicks *Unlock* in Settings → Users. |
-| "…not included in your plan" (402) | The company's plan lacks that feature. The owner changes the plan or grants sponsored access in the Owner Control Center. |
+| Sign-in page says "PayOre has not been set up yet" | The owner must create the company once from the Owner Control Center (Overview → Set up your company). |
 | "Your company account is suspended" | The owner suspended the company. Reactivate it in Owner Control Center → Companies. |
 | Backup fails: `mariadb-dump was not found` | Set `MARIADB_BIN_DIR` in `backend/.env`. |
 | Payroll shows "No salary assigned" for someone | Assign a salary in *Payroll → Employee salaries*. |

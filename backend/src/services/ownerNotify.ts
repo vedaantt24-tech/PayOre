@@ -6,5 +6,5 @@ export interface OwnerNote { type: string; title: string; message?: string | nul
 /** Private notification for the PayOre owner. dedupeKey prevents repeating the same alert. */
 export async function notifyOwner(n: OwnerNote, conn: PoolConnection | typeof pool = pool) {
   await execute(`INSERT IGNORE INTO owner_notifications (type, title, message, company_id, link, dedupe_key) VALUES (?, ?, ?, ?, ?, ?)`,
-    [n.type, n.title.slice(0, 200), n.message?.slice(0, 500) ?? null, n.companyId ?? null, n.link ?? (n.companyId ? `/owner/companies/${n.companyId}` : null), n.dedupeKey ?? null], conn);
+    [n.type, n.title.slice(0, 200), n.message?.slice(0, 500) ?? null, n.companyId ?? null, n.link ?? (n.companyId ? `/owner/company` : null), n.dedupeKey ?? null], conn);
 }

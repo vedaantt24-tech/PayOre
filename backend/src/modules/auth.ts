@@ -12,8 +12,7 @@ import { env, BACKEND_ROOT } from '../config/env.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { maybeCid, runWithCompany } from '../tenancy.js';
-import { provisionCompany, registrationAllowed } from '../services/provisioning.js';
-import { getEntitlements, FEATURES } from '../services/entitlements.js';
+import { companyExists } from '../services/provisioning.js';
 import { notifyOwner } from '../services/ownerNotify.js';
 import { trackUsage } from '../services/usage.js';
 
@@ -40,35 +39,13 @@ r.get('/csrf', (req, res) => {
 
 /** Public info for the sign-in page. */
 r.get('/status', async (req, res) => {
-  const allow = await withTransaction((conn) => registrationAllowed(conn));
-  res.json({ allowRegistration: allow, csrfToken: ensureCsrfToken(req) });
+  res.json({ setupRequired: !(await companyExists()), csrfToken: ensureCsrfToken(req) });
 });
 
 /** PayOre logo for public pages (company logos are served only to signed-in users). */
 r.get('/logo', (_req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.sendFile(path.join(BACKEND_ROOT, 'assets', 'payore-logo.jpg'));
-});
-
-const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: env.isTest ? 10000 : 10, standardHeaders: 'draft-8', legacyHeaders: false,
-  message: { error: 'Too many registrations from this network. Please try again later.' } });
-
-/** Self-service registration: creates a new, isolated customer company and its first administrator. */
-r.post('/register', registerLimiter, async (req, res) => {
-  const body = z.object({
-    companyName: z.string().trim().min(2, 'Enter your company name').max(200),
-    fullName: z.string().trim().min(2, 'Enter your name').max(160),
-    email: z.string().trim().toLowerCase().email('Enter a valid email'),
-    phone: z.string().trim().max(20).optional().nullable(),
-    password: z.string().min(1).max(200),
-  }).parse(req.body);
-  await validatePassword(body.password, null);
-  const result = await withTransaction(async (conn) => {
-    if (!(await registrationAllowed(conn))) throw new HttpError(403, 'New registrations are currently closed. Please contact PayOre.');
-    return provisionCompany(conn, { companyName: body.companyName, adminName: body.fullName, adminEmail: body.email, password: body.password, phone: body.phone ?? null, source: 'self' });
-  });
-  await runWithCompany(result.companyId, () => audit(req, { action: 'register', module: 'auth', recordId: result.userId, newValue: { company: body.companyName, email: body.email } }));
-  res.status(201).json({ ok: true, companyCode: result.companyCode, plan: result.planName });
 });
 
 r.post('/login', loginLimiter, async (req, res) => {
@@ -121,10 +98,7 @@ r.post('/logout', async (req, res) => {
 r.get('/me', requireAuth, async (req, res) => {
   const company = await queryOne<any>('SELECT name, company_code FROM companies WHERE id = ?', [req.user!.companyId]);
   const unread = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0', [req.user!.id]);
-  const ent = await getEntitlements(req.user!.companyId);
-  res.json({ user: publicUser(req.user!), csrfToken: ensureCsrfToken(req), companyName: company?.name, companyCode: company?.company_code, unreadNotifications: Number(unread?.n ?? 0),
-    plan: { name: ent.planName, code: ent.planCode, status: ent.status, sponsored: ent.sponsored, features: ent.features, employeeLimit: ent.employeeLimit, userLimit: ent.userLimit, expiryDate: ent.expiryDate, fallback: ent.fallback },
-    featureCatalog: FEATURES });
+  res.json({ user: publicUser(req.user!), csrfToken: ensureCsrfToken(req), companyName: company?.name, companyCode: company?.company_code, unreadNotifications: Number(unread?.n ?? 0) });
 });
 
 r.post('/change-password', requireAuth, async (req, res) => {

@@ -4,7 +4,6 @@ import { useAuth } from './context/AuthContext';
 import AppLayout from './layouts/AppLayout';
 import { Spinner } from './components/ui';
 import Login from './pages/auth/Login';
-import Register from './pages/auth/Register';
 import { OwnerApp } from './owner/OwnerApp';
 import ChangePassword from './pages/auth/ChangePassword';
 
@@ -43,8 +42,8 @@ export default function App() {
     <Suspense fallback={<Spinner />}>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/setup" element={<Navigate to="/register" replace />} />
+        <Route path="/register" element={<Navigate to="/login" replace />} />
+        <Route path="/setup" element={<Navigate to="/login" replace />} />
         <Route path="/owner/*" element={<OwnerApp />} />
         <Route element={<Protected><AppLayout /></Protected>}>
           <Route index element={<Dashboard />} />
