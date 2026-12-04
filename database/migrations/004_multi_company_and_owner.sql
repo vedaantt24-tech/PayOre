@@ -312,7 +312,7 @@ CREATE TABLE sponsored_companies (
   open_company_id INT UNSIGNED AS (IF(status IN ('active','suspended'), company_id, NULL)) STORED,
   UNIQUE KEY uq_sponsor_open (open_company_id),
   KEY idx_sp_company (company_id),
-  CONSTRAINT fk_sp_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+  CONSTRAINT fk_sp_company FOREIGN KEY (company_id) REFERENCES companies(id),  -- no CASCADE: MySQL 8/TiDB forbid it on a generated-column base
   CONSTRAINT fk_sp_plan FOREIGN KEY (plan_id) REFERENCES subscription_plans(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

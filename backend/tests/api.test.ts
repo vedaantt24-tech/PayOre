@@ -34,7 +34,7 @@ const post = (s: S, url: string, body: unknown = {}) => s.a.post(url).set('X-CSR
 const put = (s: S, url: string, body: unknown = {}) => s.a.put(url).set('X-CSRF-Token', s.csrf).send(body as object);
 
 beforeAll(async () => {
-  const c = await mysql.createConnection({ host: env.db.host, port: env.db.port, user: env.db.user, password: env.db.password });
+  const c = await mysql.createConnection({ host: env.db.host, port: env.db.port, user: env.db.user, password: env.db.password, ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined });
   await c.query(`DROP DATABASE IF EXISTS \`${env.db.database}\``);
   await c.query(`CREATE DATABASE \`${env.db.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
   await c.end();
