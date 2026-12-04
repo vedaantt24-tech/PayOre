@@ -1,0 +1,38 @@
+{
+  "name": "payore",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PayOre - Payroll & HR management for a single company (India)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,red \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "start": "npm run start -w backend",
+    "setup": "node scripts/setup.mjs",
+    "db:init": "npm run db:init -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:seed:demo": "npm run db:seed:demo -w backend",
+    "db:backup": "npm run db:backup -w backend",
+    "db:restore": "npm run db:restore -w backend",
+    "admin:create": "npm run admin:create -w backend",
+    "admin:reset-password": "npm run admin:reset-password -w backend",
+    "test": "npm run test -w backend",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "demo": "npm run build -w frontend && npm run demo -w backend",
+    "owner:create": "npm run owner:create -w backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "overrides": {
+    "express-mysql-session": {
+      "mysql2": "3.26.1"
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
+  }
+}

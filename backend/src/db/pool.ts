@@ -1,0 +1,52 @@
+import mysql, { type Pool, type PoolConnection, type ResultSetHeader } from 'mysql2/promise';
+import { env } from '../config/env.js';
+
+export const pool: Pool = mysql.createPool({
+  host: env.db.host,
+  port: env.db.port,
+  user: env.db.user,
+  password: env.db.password,
+  database: env.db.database,
+  connectionLimit: 10,
+  dateStrings: true,        // DATE/DATETIME come back as strings -> no timezone surprises
+  decimalNumbers: false,    // DECIMAL comes back as string -> exact money handling with decimal.js
+  timezone: '+05:30',
+  charset: 'utf8mb4',
+});
+
+// Keep NOW()/CURRENT_TIMESTAMP in Indian Standard Time
+(pool as any).pool.on('connection', (c: any) => c.query("SET time_zone = '+05:30'"));
+
+type Executor = Pool | PoolConnection;
+export type Row = Record<string, any>;
+
+export async function query<T = Row>(sql: string, params: unknown[] = [], conn: Executor = pool): Promise<T[]> {
+  const [rows] = await conn.query(sql, params);
+  return rows as T[];
+}
+
+export async function queryOne<T = Row>(sql: string, params: unknown[] = [], conn: Executor = pool): Promise<T | null> {
+  const rows = await query<T>(sql, params, conn);
+  return rows[0] ?? null;
+}
+
+export async function execute(sql: string, params: unknown[] = [], conn: Executor = pool): Promise<ResultSetHeader> {
+  const [res] = await conn.query(sql, params);
+  return res as ResultSetHeader;
+}
+
+/** Runs fn inside a database transaction. Rolls back on any error. */
+export async function withTransaction<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}

@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* ===== PayOre brand system: Sage Green, Tomato Red, Off-White (and derived neutrals) ===== */
+:root {
+  --color-primary: #9CAF88;
+  --color-accent: #E8412C;
+  --color-background: #F7F5EF;
+}
+
+@theme {
+  --color-sage-50: #F2F5EF;
+  --color-sage-100: #E4EBDD;
+  --color-sage-200: #CBD7C0;
+  --color-sage-300: #B4C3A4;
+  --color-sage-400: #9CAF88;   /* brand */
+  --color-sage-500: #8A9E76;
+  --color-sage-600: #6F8559;
+  --color-sage-700: #566A42;
+  --color-sage-800: #3F4E30;
+  --color-sage-900: #2B3521;
+  --color-tomato-50: #FDEDEA;
+  --color-tomato-100: #FAD4CD;
+  --color-tomato-200: #F5ABA0;
+  --color-tomato-400: #EE6A58;
+  --color-tomato-500: #E8412C; /* brand */
+  --color-tomato-600: #CF3421;
+  --color-tomato-700: #A9291A;
+  --color-cream: #F7F5EF;      /* brand */
+  --color-cream-200: #EFECE3;
+  --color-cream-300: #E5E1D5;
+  --color-line: #E3E0D5;
+  --color-ink: #2B3521;
+  --color-muted: #6B7262;
+  --font-sans: ui-sans-serif, "Segoe UI", "Inter", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-card: 0 1px 2px rgba(43, 53, 33, 0.05), 0 1px 3px rgba(43, 53, 33, 0.04);
+  --shadow-pop: 0 10px 30px -10px rgba(43, 53, 33, 0.25);
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--color-background); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-tomato-500); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--color-sage-200); }
+
+@layer components {
+  .card { @apply bg-white border border-line rounded-xl shadow-[var(--shadow-card)]; }
+  .input { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/70 outline-none transition focus:border-sage-500 focus:ring-2 focus:ring-sage-200 disabled:bg-cream-200 disabled:text-muted; }
+  .label { @apply mb-1 block text-xs font-medium text-muted; }
+  .th { @apply px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted whitespace-nowrap; }
+  .td { @apply px-3 py-2.5 text-sm text-ink whitespace-nowrap; }
+  .num { @apply text-right tabular-nums; }
+}
+
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--color-cream-300); border-radius: 8px; }
+@media print { aside, header, .no-print { display: none !important; } main { padding: 0 !important; } }

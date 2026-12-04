@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.mariadb-root.txt
+storage/documents/*
+storage/receipts/*
+storage/generated/*
+storage/branding/*
+storage/backups/*
+!storage/**/.gitkeep
+*.log
