@@ -5,6 +5,7 @@
  */
 import type { PoolConnection } from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
 import { execute, queryOne } from '../db/pool.js';
 import { conflict } from '../utils/http.js';
 import { LEAVE_TYPES, LETTER_TEMPLATES, ROLE_DEFAULTS, SALARY_COMPONENTS } from './companyDefaults.js';
@@ -50,8 +51,9 @@ export async function provisionCompany(conn: PoolConnection, c: NewCompany) {
   const existing = await queryOne('SELECT id FROM companies ORDER BY id LIMIT 1 FOR UPDATE', [], conn);
   if (existing) throw conflict('PayOre is already set up for a company. This edition serves one company only.');
   if (await queryOne('SELECT id FROM users WHERE email = ?', [c.adminEmail], conn)) throw conflict('An account with this email already exists.');
-  const res = await execute("INSERT INTO companies (company_code, name, email, phone, contact_name, registration_source) VALUES (UUID_SHORT(), ?, ?, ?, ?, 'owner')",
-    [c.companyName, c.adminEmail, c.phone ?? null, c.adminName], conn);
+  // temporary unique code (replaced right below once the id is known); generated here because TiDB has no UUID_SHORT()
+  const res = await execute("INSERT INTO companies (company_code, name, email, phone, contact_name, registration_source) VALUES (?, ?, ?, ?, ?, 'owner')",
+    [`T${randomBytes(9).toString('hex')}`, c.companyName, c.adminEmail, c.phone ?? null, c.adminName], conn);
   const companyId = res.insertId;
   const code = `PO${String(companyId).padStart(5, '0')}`;
   await execute('UPDATE companies SET company_code = ? WHERE id = ?', [code, companyId], conn);

@@ -12,3 +12,6 @@ storage/backups/*
 !storage/**/.gitkeep
 *.log
 .vercel
+
+.vercel
+.env*
