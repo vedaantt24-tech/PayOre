@@ -34,6 +34,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await (app as any)?.sessionStore?.close?.(); await pool?.end(); });
 
+const TRIGGERS = process.env.DB_NO_TRIGGERS !== 'true'; // false when testing hosts without trigger support (TiDB)
 let A: S; let owner: S;
 
 describe('owner sets up the single company', () => {
@@ -116,11 +117,11 @@ describe('Owner Control Center', () => {
   it('keeps the owner audit log append-only', async () => {
     const [rows] = await pool.query('SELECT COUNT(*) n FROM owner_audit_logs');
     expect(rows[0].n).toBeGreaterThan(1);
-    await expect(pool.query('DELETE FROM owner_audit_logs')).rejects.toThrow(/append-only/);
+    if (TRIGGERS) await expect(pool.query('DELETE FROM owner_audit_logs')).rejects.toThrow(/append-only/);
   });
   it('keeps all 20 database triggers', async () => {
     const [[t]] = await pool.query('SELECT COUNT(*) n FROM information_schema.triggers WHERE trigger_schema = DATABASE()');
-    expect(t.n).toBe(20);
+    expect(t.n).toBe(TRIGGERS ? 20 : 0);
   });
 });
 

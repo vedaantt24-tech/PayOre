@@ -49,6 +49,7 @@ afterAll(async () => {
   await pool?.end();
 });
 
+const TRIGGERS = process.env.DB_NO_TRIGGERS !== 'true'; // false when testing hosts without trigger support (TiDB)
 let admin: S; let emp: S; let other: S;
 const ids: Record<string, number> = {};
 let empPassword = '';
@@ -272,10 +273,22 @@ describe('reimbursements, reports and audit', () => {
     expect((await emp.a.get('/api/reports/salary_register')).status).toBe(403);
   });
   it('keeps audit logs append-only at the database level', async () => {
-    await expect(pool.query('UPDATE audit_logs SET action = "tampered"')).rejects.toThrow(/append-only/);
-    await expect(pool.query('DELETE FROM audit_logs')).rejects.toThrow(/append-only/);
+    if (TRIGGERS) {
+      await expect(pool.query('UPDATE audit_logs SET action = "tampered"')).rejects.toThrow(/append-only/);
+      await expect(pool.query('DELETE FROM audit_logs')).rejects.toThrow(/append-only/);
+    }
     const logs = await admin.a.get('/api/audit');
     expect(logs.body.total).toBeGreaterThan(10);
+  });
+  it('links every employee-related record to the company (triggers or application)', async () => {
+    const tables = ['attendance_records', 'leave_balances', 'leave_requests', 'employee_salary_assignments', 'payroll_records', 'payslips', 'reimbursements', 'tax_calculations', 'payroll_adjustments'];
+    let withRows = 0;
+    for (const t of tables) {
+      const [[r]] = await pool.query(`SELECT COUNT(*) total, COALESCE(SUM(x.company_id = e.company_id), 0) ok FROM ${t} x JOIN employees e ON e.id = x.employee_id`);
+      if (Number(r.total) > 0) withRows++;
+      expect(Number(r.ok), t).toBe(Number(r.total));
+    }
+    expect(withRows).toBeGreaterThanOrEqual(6);
   });
   it('builds the dashboard from real data', async () => {
     const d = (await admin.a.get('/api/dashboard')).body;

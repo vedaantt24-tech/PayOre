@@ -245,7 +245,7 @@ PayOre is a single Node.js process plus MariaDB, so it runs on any machine you c
 
 PayOre includes a ready Vercel setup (`vercel.json` + `api/index.mjs`): the React app is served as static files and the whole API runs as one serverless function.
 
-1. **Database** — create a free MySQL service (for example Aiven's free MySQL plan). It must support triggers. Note its host, port, user, password, database name and download its CA certificate. Keep "allowed IP addresses" as narrow as the provider allows; the connection is always encrypted (TLS).
+1. **Database**: create a free **TiDB Cloud Starter** cluster (MySQL-compatible, no card needed) or any MySQL 8 / MariaDB server. Note its host, port, user, password and database name; connections always use TLS. TiDB has no database triggers, so PayOre fills company links in the application and the migration runner skips trigger statements automatically there (audit logs are then protected by the application, not the database). On MySQL/MariaDB all 20 triggers are created as usual.
 2. **Create the tables** from your computer, pointing the migration runner at the hosted database (values set only in your shell, never in a file you commit):
    `DB_HOST=… DB_PORT=… DB_USER=… DB_PASSWORD=… DB_NAME=… DB_SSL=true npm run db:migrate`
 3. **Create the owner account** the same way: `OWNER_INITIAL_PASSWORD=… npm run owner:create -- --username <name> --name "<Your name>"` (you must change it at first login).
