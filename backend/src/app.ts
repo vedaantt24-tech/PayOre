@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import { env, BACKEND_ROOT } from './config/env.js';
+import { pool } from './db/pool.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { requireAuth } from './middleware/auth.js';
@@ -57,10 +58,10 @@ export function createApp() {
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
   const MySQLStore = MySQLStoreFactory(session as any);
-  const store = new MySQLStore({
-    host: env.db.host, port: env.db.port, user: env.db.user, password: env.db.password, database: env.db.database,
-    createDatabaseTable: true, clearExpired: true, checkExpirationInterval: 15 * 60 * 1000,
-  } as any);
+  // Sessions share the app's connection pool (same SSL settings; fewer connections on small hosted databases).
+  // The sessions table is created by migration 007. Expired sessions are cleared, except on serverless hosts
+  // where a background timer cannot run reliably (expired rows are still ignored by the store).
+  const store = new MySQLStore({ createDatabaseTable: false, clearExpired: !env.serverless, checkExpirationInterval: 15 * 60 * 1000 } as any, pool as any);
   (app as any).sessionStore = store;
 
   app.use(session({

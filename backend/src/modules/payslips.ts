@@ -9,6 +9,7 @@ import { generatePayslip } from '../services/payslips.js';
 import { forbidden, notFound } from '../utils/http.js';
 import { idParam } from '../utils/validate.js';
 import { cid } from '../tenancy.js';
+import { sendStored } from '../services/storage.js';
 
 const r = Router();
 
@@ -41,12 +42,8 @@ r.get('/:id/download', async (req, res) => {
   if (!ps) throw notFound('Payslip');
   if (ps.employee_id !== req.user!.employeeId && !can(req, 'payslips.view_all')) throw forbidden();
   if (ps.employee_id === req.user!.employeeId && ps.is_void) throw notFound('Payslip');
-  const file = path.join(env.storageDir, 'generated', ps.file_path);
-  if (!file.startsWith(path.join(env.storageDir, 'generated')) || !fs.existsSync(file)) throw notFound('Payslip file. Ask payroll to regenerate it.');
   await audit(req, { action: 'download', module: 'payslips', recordId: id });
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `${req.query.inline ? 'inline' : 'attachment'}; filename="Payslip-${ps.employee_code}-${ps.period_month.slice(0, 7)}.pdf"`);
-  fs.createReadStream(file).pipe(res);
+  if (!(await sendStored(res, 'generated', ps.file_path, 'application/pdf', `Payslip-${ps.employee_code}-${ps.period_month.slice(0, 7)}.pdf`, !!req.query.inline))) throw notFound('Payslip file. Ask payroll to regenerate it.');
 });
 
 r.post('/:id/regenerate', requirePerm('payslips.regenerate'), async (req, res) => {

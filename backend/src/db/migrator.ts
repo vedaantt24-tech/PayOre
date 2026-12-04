@@ -9,7 +9,8 @@ export const MIGRATIONS_DIR = path.resolve(BACKEND_ROOT, '..', 'database', 'migr
 export async function runMigrations(opts: { createDatabase?: boolean; database?: string; log?: (m: string) => void } = {}) {
   const log = opts.log ?? console.log;
   const database = opts.database ?? env.db.database;
-  const base = { host: env.db.host, port: env.db.port, user: env.db.user, password: env.db.password, multipleStatements: true, charset: 'utf8mb4' };
+  const base = { host: env.db.host, port: env.db.port, user: env.db.user, password: env.db.password, multipleStatements: true, charset: 'utf8mb4',
+    ssl: env.dbSslCa ? { ca: env.dbSslCa, rejectUnauthorized: true } : process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined };
   if (opts.createDatabase) {
     const c = await mysql.createConnection(base);
     await c.query(`CREATE DATABASE IF NOT EXISTS \`${database.replace(/`/g, '')}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);

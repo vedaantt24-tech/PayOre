@@ -1,0 +1,6 @@
+node_modules
+storage
+**/.env
+.mariadb-root.txt
+backend/dist
+frontend/dist

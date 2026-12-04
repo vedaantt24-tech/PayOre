@@ -21,6 +21,8 @@ export function recordActivity(companyId: number, userId: number, path: string) 
   const mod = path.split('/').filter(Boolean)[1] ?? '';
   if (MODULES.has(mod)) moduleHits.set(`${companyId}|${date}|${mod}`, (moduleHits.get(`${companyId}|${date}|${mod}`) ?? 0) + 1);
   requestCounts.set(`${companyId}|${date}`, (requestCounts.get(`${companyId}|${date}`) ?? 0) + 1);
+  // serverless instances can be frozen at any time, so write counters right away there
+  if (env.serverless) flushUsage().catch(() => undefined);
   const key = `${userId}|${date}`;
   if (!seenUsers.has(key)) {
     seenUsers.add(key);

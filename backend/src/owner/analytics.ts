@@ -102,7 +102,7 @@ export async function revenueBreakdowns(range: Range) {
   const byCompany = await query(`SELECT c.id, c.name, c.company_code, COALESCE(SUM(t.amount),0) AS collected,
       (SELECT COALESCE(SUM(r.amount),0) FROM payment_refunds r WHERE r.company_id = c.id AND r.refund_date BETWEEN ? AND ?) AS refunds
     FROM payment_transactions t JOIN companies c ON c.id = t.company_id WHERE t.status = 'success' AND t.payment_date BETWEEN ? AND ?
-    GROUP BY c.id ORDER BY collected DESC LIMIT 50`, [range.from, range.to, range.from, range.to]);
+    GROUP BY c.id, c.name, c.company_code ORDER BY collected DESC LIMIT 50`, [range.from, range.to, range.from, range.to]);
   // monthly series for the last 12 months (independent of range)
   const today = todayIST(); const start = addMonths(`${today.slice(0, 7)}-01`, -11);
   const pay = await query<any>("SELECT DATE_FORMAT(payment_date, '%Y-%m-01') m, SUM(amount) s FROM payment_transactions WHERE status = 'success' AND payment_date >= ? GROUP BY m", [start]);
@@ -151,7 +151,7 @@ export async function employeeAnalytics(range: Range) {
   const e = await queryOne<any>(`SELECT COUNT(*) total, SUM(status IN ('active','onboarding','on_notice')) active, SUM(status IN ('exited','inactive')) inactive,
       SUM(DATE(created_at) BETWEEN ? AND ?) new_in_range FROM employees`, [range.from, range.to]);
   const byCompany = await query(`SELECT c.id, c.name, c.company_code, COUNT(e.id) employees FROM companies c LEFT JOIN employees e ON e.company_id = c.id AND e.status IN ('active','onboarding','on_notice')
-    GROUP BY c.id ORDER BY employees DESC LIMIT 15`);
+    GROUP BY c.id, c.name, c.company_code ORDER BY employees DESC LIMIT 15`);
   const byPlan = await query(`SELECT COALESCE(sp_plan.name, p.name) plan, COUNT(e.id) employees FROM companies c
     JOIN company_subscriptions cs ON cs.company_id = c.id JOIN subscription_plans p ON p.id = cs.plan_id
     LEFT JOIN sponsored_companies sp ON sp.company_id = c.id AND sp.status = 'active' LEFT JOIN subscription_plans sp_plan ON sp_plan.id = sp.plan_id

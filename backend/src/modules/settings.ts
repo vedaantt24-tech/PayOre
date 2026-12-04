@@ -5,7 +5,8 @@ import path from 'node:path';
 import { z } from 'zod';
 import { execute, queryOne } from '../db/pool.js';
 import { requirePerm } from '../middleware/auth.js';
-import { saveUpload, storagePath, upload } from '../middleware/upload.js';
+import { saveUpload, upload } from '../middleware/upload.js';
+import { deleteFile, readFile } from '../services/storage.js';
 import { audit } from '../services/audit.js';
 import { loadSettings, saveSetting, DEFAULTS, type SettingsMap } from '../services/settings.js';
 import { badRequest, notFound } from '../utils/http.js';
@@ -23,9 +24,10 @@ r.get('/company', async (_req, res) => {
 /** Company logo (signed-in users of this company only). */
 r.get('/company/logo', async (_req, res) => {
   const c = await queryOne<any>('SELECT logo_path FROM companies WHERE id = ?', [cid()]);
-  const file = c?.logo_path ? storagePath('branding', c.logo_path) : path.join(BACKEND_ROOT, 'assets', 'payore-logo.jpg');
   res.setHeader('Cache-Control', 'private, no-cache');
-  res.sendFile(fs.existsSync(file) ? file : path.join(BACKEND_ROOT, 'assets', 'payore-logo.jpg'));
+  const data = c?.logo_path ? await readFile('branding', c.logo_path) : null;
+  if (data) { res.setHeader('Content-Type', c.logo_path.endsWith('.png') ? 'image/png' : c.logo_path.endsWith('.webp') ? 'image/webp' : 'image/jpeg'); return res.end(data); }
+  res.sendFile(path.join(BACKEND_ROOT, 'assets', 'payore-logo.jpg'));
 });
 
 /** The company's current PayOre plan, limits and usage (read-only for customers). */
@@ -51,10 +53,10 @@ r.put('/company', requirePerm('settings.manage'), async (req, res) => {
 });
 
 r.post('/company/logo', requirePerm('settings.manage'), upload.single('file'), async (req, res) => {
-  const f = saveUpload(req.file, 'branding', true);
+  const f = await saveUpload(req.file, 'branding', true);
   const old = await queryOne<any>('SELECT logo_path FROM companies WHERE id = ?', [cid()]);
   await execute('UPDATE companies SET logo_path = ? WHERE id = ?', [f.storedName, cid()]);
-  if (old?.logo_path) fs.rm(storagePath('branding', old.logo_path), { force: true }, () => undefined);
+  if (old?.logo_path) await deleteFile('branding', old.logo_path);
   await audit(req, { action: 'update_logo', module: 'company', recordId: 1 });
   res.json({ ok: true });
 });
@@ -62,7 +64,7 @@ r.post('/company/logo', requirePerm('settings.manage'), upload.single('file'), a
 r.delete('/company/logo', requirePerm('settings.manage'), async (req, res) => {
   const old = await queryOne<any>('SELECT logo_path FROM companies WHERE id = ?', [cid()]);
   await execute('UPDATE companies SET logo_path = NULL WHERE id = ?', [cid()]);
-  if (old?.logo_path) fs.rm(storagePath('branding', old.logo_path), { force: true }, () => undefined);
+  if (old?.logo_path) await deleteFile('branding', old.logo_path);
   await audit(req, { action: 'remove_logo', module: 'company', recordId: 1 });
   res.json({ ok: true });
 });

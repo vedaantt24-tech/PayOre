@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import { z } from 'zod';
 import { execute, query, queryOne, withTransaction } from '../db/pool.js';
 import { can, requireEmployeeLink, requirePerm, isManagerOf } from '../middleware/auth.js';
-import { saveUpload, storagePath, upload } from '../middleware/upload.js';
+import { saveUpload, upload } from '../middleware/upload.js';
+import { sendStored } from '../services/storage.js';
 import { audit } from '../services/audit.js';
 import { cancelApproval, createApproval, registerApprovalHandler } from '../services/approvals.js';
 import { getSetting } from '../services/settings.js';
@@ -55,7 +56,7 @@ r.post('/', upload.array('receipts', 5), async (req, res) => {
   if (b.expense_date > todayIST()) throw badRequest('Expense date cannot be in the future');
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   if (!files.length) throw badRequest('Please attach at least one receipt');
-  const saved = files.map((f) => saveUpload(f, 'receipts'));
+  const saved = await Promise.all(files.map((f) => saveUpload(f, 'receipts')));
   const { reimbursementMode } = await getSetting('payroll');
   const id = await withTransaction(async (conn) => {
     const ins = await execute('INSERT INTO reimbursements (employee_id, category, amount, expense_date, description, payout_mode) VALUES (?,?,?,?,?,?)',
@@ -113,12 +114,7 @@ r.get('/receipts/:rid/download', async (req, res) => {
   const f = await queryOne<any>('SELECT rr.*, x.employee_id FROM reimbursement_receipts rr JOIN reimbursements x ON x.id = rr.reimbursement_id WHERE rr.id = ? AND x.company_id = ?', [rid, cid()]);
   if (!f) throw notFound('Receipt');
   if (f.employee_id !== req.user!.employeeId && !can(req, 'reimbursements.view_all') && !(can(req, 'team.manage') && (await isManagerOf(req, f.employee_id)))) throw forbidden();
-  const p = storagePath('receipts', f.stored_name);
-  if (!fs.existsSync(p)) throw notFound('File');
-  res.setHeader('Content-Type', f.mime_type);
-  res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(f.file_name)}"`);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  fs.createReadStream(p).pipe(res);
+  if (!(await sendStored(res, 'receipts', f.stored_name, f.mime_type, f.file_name, true))) throw notFound('File');
 });
 
 registerApprovalHandler('reimbursement', {

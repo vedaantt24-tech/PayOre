@@ -241,6 +241,20 @@ PayOre is a single Node.js process plus MariaDB, so it runs on any machine you c
 - **Free-tier hosting caveats:** most free app hosts do **not** include MariaDB, have **ephemeral disks** (uploaded documents and PDFs disappear on restart), sleep when idle, and may not allow scheduled backups. If you use one, you must point `DB_*` at a MariaDB server you run elsewhere and mount persistent storage for `storage/`. For real payroll data, a machine you control is strongly recommended. A domain name is optional — you can always use the IP address.
 - Never expose MariaDB port 3306 to the internet; only PayOre should connect to it.
 
+### 16a. Free hosting: Vercel + a free hosted MySQL database
+
+PayOre includes a ready Vercel setup (`vercel.json` + `api/index.mjs`): the React app is served as static files and the whole API runs as one serverless function.
+
+1. **Database** — create a free MySQL service (for example Aiven's free MySQL plan). It must support triggers. Note its host, port, user, password, database name and download its CA certificate. Keep "allowed IP addresses" as narrow as the provider allows; the connection is always encrypted (TLS).
+2. **Create the tables** from your computer, pointing the migration runner at the hosted database (values set only in your shell, never in a file you commit):
+   `DB_HOST=… DB_PORT=… DB_USER=… DB_PASSWORD=… DB_NAME=… DB_SSL=true npm run db:migrate`
+3. **Create the owner account** the same way: `OWNER_INITIAL_PASSWORD=… npm run owner:create -- --username <name> --name "<Your name>"` (you must change it at first login).
+4. **Vercel project** — import the GitHub repository (Framework preset: *Other*; build settings come from `vercel.json`) and add these environment variables in *Settings → Environment Variables*:
+   `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true` (or `DB_SSL_CA`), `DB_POOL_SIZE=3`, `SESSION_SECRET` (long random), `DATA_ENCRYPTION_KEY` (64 hex chars — keep a safe copy; losing it makes PAN/Aadhaar/bank numbers unreadable), `COOKIE_SECURE=true`, `STORAGE_DRIVER=database`.
+5. Deploy, then open the `*.vercel.app` URL.
+
+On Vercel, uploads and generated PDFs are stored in the database (`stored_files` table), so nothing is lost between requests. In-app backups are disabled there — use your database provider's backup feature instead. Free tiers have limits (database size, function time); for large companies a machine you control remains the recommended option.
+
 ## 17. Troubleshooting
 
 | Problem | Fix |

@@ -5,7 +5,8 @@ import { z } from 'zod';
 import type { PoolConnection } from 'mysql2/promise';
 import { execute, query, queryOne, withTransaction } from '../db/pool.js';
 import { assertEmployeeAccess, can, requirePerm } from '../middleware/auth.js';
-import { saveUpload, storagePath, upload } from '../middleware/upload.js';
+import { saveUpload, upload } from '../middleware/upload.js';
+import { deleteFile, sendStored } from '../services/storage.js';
 import { decrypt, encrypt, last4, mask, randomToken } from '../utils/crypto.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/http.js';
 import { idParam, paging, zDate, zOptDate, zOptStr } from '../utils/validate.js';
@@ -340,7 +341,7 @@ r.post('/:id/documents', upload.single('file'), async (req, res) => {
   const b = z.object({ doc_type: z.string().trim().min(2).max(60), title: z.string().trim().min(2).max(160) }).parse(req.body);
   const emp = await queryOne('SELECT id FROM employees WHERE id = ? AND company_id = ?', [id, cid()]);
   if (!emp) throw notFound('Employee');
-  const f = saveUpload(req.file, 'documents');
+  const f = await saveUpload(req.file, 'documents');
   const ins = await execute('INSERT INTO employee_documents (employee_id, doc_type, title, file_name, stored_name, mime_type, size_bytes, uploaded_by) VALUES (?,?,?,?,?,?,?,?)',
     [id, b.doc_type, b.title, f.originalName, f.storedName, f.mime, f.size, req.user!.id]);
   await audit(req, { action: 'upload_document', module: 'employees', recordId: id, newValue: { document: ins.insertId, ...b } });
@@ -351,12 +352,7 @@ export async function sendDocument(req: Request, res: any, docId: number) {
   const d = await queryOne<any>('SELECT * FROM employee_documents WHERE id = ? AND company_id = ?', [docId, cid()]);
   if (!d) throw notFound('Document');
   await assertEmployeeAccess(req, d.employee_id, 'employees.view', 'documents.manage');
-  const p = storagePath('documents', d.stored_name);
-  if (!fs.existsSync(p)) throw notFound('File');
-  res.setHeader('Content-Type', d.mime_type);
-  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(d.file_name)}"`);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  fs.createReadStream(p).pipe(res);
+  if (!(await sendStored(res, 'documents', d.stored_name, d.mime_type, d.file_name))) throw notFound('File');
 }
 
 r.get('/documents/:docId/download', async (req, res) => sendDocument(req, res, idParam(req.params.docId)));
@@ -366,7 +362,7 @@ r.delete('/documents/:docId', requirePerm('documents.manage'), async (req, res) 
   const d = await queryOne<any>('SELECT * FROM employee_documents WHERE id = ? AND company_id = ?', [docId, cid()]);
   if (!d) throw notFound('Document');
   await execute('DELETE FROM employee_documents WHERE id = ? AND company_id = ?', [docId, cid()]);
-  fs.rm(storagePath('documents', d.stored_name), { force: true }, () => undefined);
+  await deleteFile('documents', d.stored_name);
   await audit(req, { action: 'delete_document', module: 'employees', recordId: d.employee_id, oldValue: { document: docId, title: d.title } });
   res.json({ ok: true });
 });

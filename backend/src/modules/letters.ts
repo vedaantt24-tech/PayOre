@@ -13,6 +13,7 @@ import { idParam, zOptDate } from '../utils/validate.js';
 import { formatDDMMYYYY, todayIST } from '../utils/dates.js';
 import { amountInWords } from '../utils/numberToWords.js';
 import { cid } from '../tenancy.js';
+import { sendStored } from '../services/storage.js';
 
 const r = Router();
 
@@ -67,7 +68,7 @@ r.post('/generate', requirePerm('letters.manage'), async (req, res) => {
   const out = await fillTemplate(tpl, b.employee_id, b.effective_date);
   const rel = path.posix.join('letters', `${out.employee.employee_code}-${tpl.code}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.pdf`);
   const reference = `${tpl.code.toUpperCase()}/${out.employee.employee_code}/${todayIST().replace(/-/g, '')}`;
-  await renderLetter({ subject: out.subject, body: b.body?.trim() || out.body, employeeName: out.values.employee_name, file: path.join(env.storageDir, 'generated', rel), reference });
+  await renderLetter({ subject: out.subject, body: b.body?.trim() || out.body, employeeName: out.values.employee_name, rel, reference });
   const ins = await execute('INSERT INTO generated_letters (template_id, employee_id, title, file_path, generated_by) VALUES (?,?,?,?,?)', [tpl.id, b.employee_id, `${tpl.name} - ${out.values.employee_name}`, rel, req.user!.id]);
   await audit(req, { action: 'generate', module: 'letters', recordId: ins.insertId, newValue: { template: tpl.code, employee_id: b.employee_id } });
   res.status(201).json({ id: ins.insertId });
@@ -89,11 +90,7 @@ r.get('/generated/:id/download', async (req, res) => {
   const gl = await queryOne<any>('SELECT * FROM generated_letters WHERE id = ? AND company_id = ?', [id, cid()]);
   if (!gl) throw notFound('Letter');
   await assertEmployeeAccess(req, gl.employee_id, 'letters.manage', 'employees.view');
-  const file = path.join(env.storageDir, 'generated', gl.file_path);
-  if (!fs.existsSync(file)) throw notFound('File');
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(gl.title)}.pdf"`);
-  fs.createReadStream(file).pipe(res);
+  if (!(await sendStored(res, 'generated', gl.file_path, 'application/pdf', `${gl.title}.pdf`))) throw notFound('File');
 });
 
 export default r;

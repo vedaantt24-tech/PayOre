@@ -18,7 +18,7 @@ export async function generatePayslip(recordId: number, userId: number | null) {
   const last = await queryOne<{ v: number }>('SELECT COALESCE(MAX(version), 0) AS v FROM payslips WHERE payroll_record_id = ?', [recordId]);
   const version = Number(last?.v ?? 0) + 1;
   const rel = path.posix.join('payslips', record.period_month.slice(0, 7), `${record.employee_code}-v${version}-${crypto.randomBytes(4).toString('hex')}.pdf`);
-  await renderPayslip({ record, earnings, deductions, employee, version }, path.join(env.storageDir, 'generated', rel));
+  await renderPayslip({ record, earnings, deductions, employee, version }, rel);
   await execute('UPDATE payslips SET is_current = 0 WHERE payroll_record_id = ?', [recordId]);
   const ins = await execute('INSERT INTO payslips (payroll_record_id, employee_id, period_month, version, file_path, generated_by) VALUES (?,?,?,?,?,?)',
     [recordId, record.employee_id, record.period_month, version, rel, userId]);

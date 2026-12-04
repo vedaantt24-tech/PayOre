@@ -297,7 +297,7 @@ CREATE TABLE payroll_runs (
   reversed_at DATETIME NULL,
   reversal_reason VARCHAR(500) NULL,
   -- only one non-reversed run may exist per month
-  active_period DATE AS (IF(status = 'reversed', NULL, period_month)) PERSISTENT,
+  active_period DATE AS (IF(status = 'reversed', NULL, period_month)) STORED,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_run_active_period (active_period),
@@ -337,7 +337,7 @@ CREATE TABLE payroll_records (
   payment_date DATE NULL,
   payment_mode VARCHAR(30) NULL,
   -- prevents the same employee being paid twice for the same month
-  active_key VARCHAR(40) AS (IF(is_void = 0, CONCAT(employee_id, '-', period_month), NULL)) PERSISTENT,
+  active_key VARCHAR(40) AS (IF(is_void = 0, CONCAT(employee_id, '-', period_month), NULL)) STORED,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_record_run_emp (payroll_run_id, employee_id),

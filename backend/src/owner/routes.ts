@@ -25,6 +25,7 @@ import { randomToken } from '../utils/crypto.js';
 import { renderTablePdf } from '../services/pdf.js';
 import { BACKUP_DIR, createBackup, listBackups } from '../services/backup.js';
 import { D } from '../utils/money.js';
+import { env } from '../config/env.js';
 
 const r = Router();
 const tx = withTransaction;
@@ -35,7 +36,7 @@ r.get('/overview', async (req, res) => {
   await tx((c) => runBillingChecks(c));
   const [companies, users, employees, revenue, breakdown] = await Promise.all([companyAnalytics(range), userAnalytics(), employeeAnalytics(range), revenueSummary(range), revenueBreakdowns(range)]);
   const plans = await query(`SELECT p.name, p.code, COUNT(cs.id) companies FROM subscription_plans p LEFT JOIN company_subscriptions cs ON cs.plan_id = p.id
-    AND cs.status NOT IN ('cancelled','expired') GROUP BY p.id ORDER BY p.sort_order`);
+    AND cs.status NOT IN ('cancelled','expired') GROUP BY p.id, p.name, p.code, p.sort_order ORDER BY p.sort_order`);
   const growth = await query(`SELECT DATE_FORMAT(created_at, '%Y-%m-01') month, COUNT(*) companies FROM companies WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) GROUP BY month ORDER BY month`);
   const expiring = await query(`SELECT c.id, c.name, c.company_code, p.name plan, cs.status, cs.expiry_date FROM company_subscriptions cs JOIN companies c ON c.id = cs.company_id
     JOIN subscription_plans p ON p.id = cs.plan_id WHERE cs.status IN ('active','trial','past_due') AND cs.expiry_date IS NOT NULL AND cs.expiry_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) ORDER BY cs.expiry_date LIMIT 10`);
@@ -438,8 +439,9 @@ r.put('/platform-settings', async (req, res) => {
   res.json({ ok: true });
 });
 
-r.get('/backups', (_req, res) => res.json(listBackups()));
+r.get('/backups', (_req, res) => res.json(env.serverless ? [] : listBackups()));
 r.post('/backups', async (req, res) => {
+  if (env.serverless) throw badRequest('On Vercel, backups are made by your database provider (for example Aiven daily backups). Use npm run db:backup from your computer for an extra copy.');
   try {
     const file = await createBackup();
     await ownerAudit(req, { action: 'backup', entity: 'database', entityId: path.basename(file) });

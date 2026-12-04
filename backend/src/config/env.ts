@@ -32,6 +32,16 @@ export const env = {
   sessionTimeoutMinutes: Number(process.env.SESSION_TIMEOUT_MINUTES ?? 60),
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   storageDir: path.resolve(BACKEND_ROOT, process.env.STORAGE_DIR ?? '../storage'),
+  /** 'disk' (default) or 'database' (hosts without a permanent disk, e.g. Vercel). */
+  storageDriver: (process.env.STORAGE_DRIVER === 'database' || process.env.VERCEL ? 'database' : 'disk') as 'disk' | 'database',
+  /** true when running as a serverless function (Vercel). */
+  serverless: !!process.env.VERCEL,
+  dbPoolSize: Number(process.env.DB_POOL_SIZE ?? (process.env.VERCEL ? 3 : 10)),
+  /** PEM text of the database server CA certificate (hosted MySQL/MariaDB with SSL). */
+  // literal "\n" sequences are turned into real line breaks, so the PEM can be pasted as one line
+  dbSslCa: process.env.DB_SSL_CA ? process.env.DB_SSL_CA.split('\\n').join('\n') : '',
+  /** Optional sql_mode for each connection (used in tests to mimic strict MySQL 8). */
+  dbSqlMode: process.env.DB_SQL_MODE ?? '',
   mariadbBinDir: process.env.MARIADB_BIN_DIR ?? '',
 };
 

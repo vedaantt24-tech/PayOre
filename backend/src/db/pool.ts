@@ -7,7 +7,9 @@ export const pool: Pool = mysql.createPool({
   user: env.db.user,
   password: env.db.password,
   database: env.db.database,
-  connectionLimit: 10,
+  connectionLimit: env.dbPoolSize,
+  // hosted databases (Aiven, etc.) require TLS: verify the server with the provided CA, or the system CAs when DB_SSL=true
+  ssl: env.dbSslCa ? { ca: env.dbSslCa, rejectUnauthorized: true } : process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined,
   dateStrings: true,        // DATE/DATETIME come back as strings -> no timezone surprises
   decimalNumbers: false,    // DECIMAL comes back as string -> exact money handling with decimal.js
   timezone: '+05:30',
@@ -15,7 +17,10 @@ export const pool: Pool = mysql.createPool({
 });
 
 // Keep NOW()/CURRENT_TIMESTAMP in Indian Standard Time
-(pool as any).pool.on('connection', (c: any) => c.query("SET time_zone = '+05:30'"));
+(pool as any).pool.on('connection', (c: any) => {
+  c.query("SET time_zone = '+05:30'");
+  if (env.dbSqlMode) c.query('SET SESSION sql_mode = ?', [env.dbSqlMode]);
+});
 
 type Executor = Pool | PoolConnection;
 export type Row = Record<string, any>;

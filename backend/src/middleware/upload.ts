@@ -1,4 +1,5 @@
 import multer from 'multer';
+import { saveFile, type StorageArea } from '../services/storage.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -14,24 +15,16 @@ const SIGNATURES: { mime: string; ext: string; test: (b: Buffer) => boolean }[] 
   { mime: 'image/webp', ext: '.webp', test: (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' },
 ];
 
-export type StorageArea = 'documents' | 'receipts' | 'generated' | 'branding';
-
-export function storagePath(area: StorageArea, name: string) {
-  const dir = path.join(env.storageDir, area);
-  const full = path.resolve(dir, name);
-  if (!full.startsWith(path.resolve(dir))) throw badRequest('Invalid file path');
-  return full;
-}
+export type { StorageArea } from '../services/storage.js';
 
 /** Validates file content by magic bytes (not by the client-declared type) and stores it under a random name. */
-export function saveUpload(file: Express.Multer.File | undefined, area: StorageArea, allowImagesOnly = false) {
+export async function saveUpload(file: Express.Multer.File | undefined, area: StorageArea, allowImagesOnly = false) {
   if (!file) throw badRequest('Please choose a file to upload');
   const sig = SIGNATURES.find((s) => s.test(file.buffer));
   if (!sig || (allowImagesOnly && sig.mime === 'application/pdf')) {
     throw badRequest(allowImagesOnly ? 'Only PNG, JPG or WEBP images are allowed' : 'Only PDF, PNG, JPG or WEBP files are allowed');
   }
   const storedName = `${crypto.randomUUID()}${sig.ext}`;
-  fs.mkdirSync(path.join(env.storageDir, area), { recursive: true });
-  fs.writeFileSync(storagePath(area, storedName), file.buffer, { mode: 0o600 });
+  await saveFile(area, storedName, file.buffer, sig.mime);
   return { storedName, mime: sig.mime, size: file.size, originalName: path.basename(file.originalname).slice(0, 200) };
 }

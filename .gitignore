@@ -11,3 +11,4 @@ storage/branding/*
 storage/backups/*
 !storage/**/.gitkeep
 *.log
+.vercel

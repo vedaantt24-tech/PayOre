@@ -7,6 +7,7 @@ import { formatDDMMYYYY, monthLabel, todayIST } from '../utils/dates.js';
 import { D } from '../utils/money.js';
 import { amountInWords } from '../utils/numberToWords.js';
 import { cid } from '../tenancy.js';
+import { readFile, saveFile } from './storage.js';
 
 export const BRAND = { sage: '#9CAF88', tomato: '#E8412C', offwhite: '#F7F5EF', ink: '#2F3A2B', muted: '#6B7262', line: '#DAD8CF' };
 const PAYORE_LOGO = path.join(BACKEND_ROOT, 'assets', 'payore-logo.jpg');
@@ -22,16 +23,18 @@ export const inr = (v: string | number | null | undefined) => {
 export async function companyInfo() {
   const c = await queryOne<any>('SELECT * FROM companies WHERE id = ?', [cid()]);
   const address = [c?.address_line1, c?.address_line2, [c?.city, c?.state, c?.pincode].filter(Boolean).join(', ')].filter(Boolean).join(', ');
-  const logo = c?.logo_path ? path.join(env.storageDir, 'branding', c.logo_path) : null;
-  return { ...c, address, logoFile: logo && fs.existsSync(logo) ? logo : null };
+  const logo = c?.logo_path ? await readFile('branding', c.logo_path) : null;
+  return { ...c, address, logoFile: logo };
 }
 
-function writeToFile(doc: PDFKit.PDFDocument, file: string): Promise<void> {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+/** Renders the document and saves it to storage under 'generated/<rel>'. */
+function writeToStorage(doc: PDFKit.PDFDocument, rel: string): Promise<void> {
+  const chunks: Buffer[] = [];
   return new Promise((resolve, reject) => {
-    const out = fs.createWriteStream(file, { mode: 0o600 });
-    out.on('finish', () => resolve()); out.on('error', reject);
-    doc.pipe(out); doc.end();
+    doc.on('data', (c: Buffer) => chunks.push(c));
+    doc.on('end', () => { saveFile('generated', rel, Buffer.concat(chunks), 'application/pdf').then(resolve, reject); });
+    doc.on('error', reject);
+    doc.end();
   });
 }
 
@@ -65,7 +68,7 @@ export interface PayslipData {
   record: any; earnings: any[]; deductions: any[]; employee: any; version: number;
 }
 
-export async function renderPayslip(data: PayslipData, file: string) {
+export async function renderPayslip(data: PayslipData, rel: string) {
   const company = await companyInfo();
   const { record: r, earnings, deductions, employee: e } = data;
   const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `Payslip ${r.employee_code} ${r.period_month.slice(0, 7)}`, Author: company.name ?? 'PayOre' } });
@@ -133,10 +136,10 @@ export async function renderPayslip(data: PayslipData, file: string) {
   if (extra.length) doc.text(extra.join('     '), L, y, { width: W });
   doc.text('TDS shown is an estimate based on declarations submitted and the configured tax rules.', L, doc.y + 6, { width: W });
   footer(doc, 'This is a computer-generated payslip and does not require a signature.');
-  await writeToFile(doc, file);
+  await writeToStorage(doc, rel);
 }
 
-export async function renderLetter(opts: { subject: string; body: string; employeeName: string; file: string; reference: string }) {
+export async function renderLetter(opts: { subject: string; body: string; employeeName: string; rel: string; reference: string }) {
   const company = await companyInfo();
   const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: opts.subject, Author: company.name ?? 'PayOre' } });
   header(doc, company, opts.subject.toUpperCase());
@@ -151,7 +154,7 @@ export async function renderLetter(opts: { subject: string; body: string; employ
   doc.moveDown(3);
   doc.font('Helvetica-Bold').text('Authorised Signatory', L);
   footer(doc, `${company.name ?? ''}${company.address ? ' | ' + company.address : ''}`);
-  await writeToFile(doc, opts.file);
+  await writeToStorage(doc, opts.rel);
 }
 
 /** Generic tabular PDF used by report exports. */

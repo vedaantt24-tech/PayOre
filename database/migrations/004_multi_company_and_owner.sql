@@ -309,7 +309,7 @@ CREATE TABLE sponsored_companies (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   -- only one non-ended sponsorship per company
-  open_company_id INT UNSIGNED AS (IF(status IN ('active','suspended'), company_id, NULL)) PERSISTENT,
+  open_company_id INT UNSIGNED AS (IF(status IN ('active','suspended'), company_id, NULL)) STORED,
   UNIQUE KEY uq_sponsor_open (open_company_id),
   KEY idx_sp_company (company_id),
   CONSTRAINT fk_sp_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,

@@ -9,7 +9,6 @@ import { HttpError, badRequest } from '../utils/http.js';
 import { audit } from '../services/audit.js';
 import { getSetting } from '../services/settings.js';
 import { env, BACKEND_ROOT } from '../config/env.js';
-import { storagePath } from '../middleware/upload.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { maybeCid, runWithCompany } from '../tenancy.js';
